@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+    <link rel="manifest" href="manifest.json">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="icon" href="../logo.png" type="image/PNG"> 
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="../config.js"></script>
+
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+    <script src="https://unpkg.com/lucide@1.95.0/dist/umd/lucide.min.js"></script>
+    <script src="../vendor/supabase-js.min.js"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+
+    <title>SpinPro | Customer Database</title>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+        body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+        .input-box { border: 2px solid #f1f5f9; padding: 0.75rem 1rem; border-radius: 1rem; background: #f8fafc; font-weight: 700; width: 100%; outline: none; transition: all 0.2s; font-size: 0.875rem; }
+        .input-box:focus { border-color: var(--acc); background: white; }
+
+        /* Universal Drag and Drop Effects */
+        .drag-over {
+            border-color: var(--drag-theme, var(--acc)) !important;
+            background-color: var(--drag-bg, rgba(16, 185, 129, 0.1)) !important;
+        }
+        .file-drop-zone * {
+            pointer-events: none;
+        }
+    </style>
+<style>/* module accent theme */
+:root{--acc:#0284c7}
+.bg-emerald-500,.bg-emerald-600{background-color:var(--acc)!important}
+.bg-emerald-700,.hover\:bg-emerald-600:hover,.hover\:bg-emerald-700:hover{background-color:color-mix(in srgb,var(--acc) 84%,#000)!important}
+.bg-emerald-400,.hover\:bg-emerald-400:hover,.hover\:bg-emerald-500:hover{background-color:color-mix(in srgb,var(--acc) 80%,#fff)!important}
+.bg-emerald-50{background-color:color-mix(in srgb,var(--acc) 8%,#fff)!important}
+.bg-emerald-100{background-color:color-mix(in srgb,var(--acc) 16%,#fff)!important}
+.bg-emerald-200{background-color:color-mix(in srgb,var(--acc) 26%,#fff)!important}
+.text-emerald-300{color:color-mix(in srgb,var(--acc) 60%,#fff)!important}
+.text-emerald-400{color:color-mix(in srgb,var(--acc) 80%,#fff)!important}
+.text-emerald-500,.text-emerald-600,.text-emerald-700,.text-emerald-800{color:var(--acc)!important}
+.border-emerald-300{border-color:color-mix(in srgb,var(--acc) 45%,#fff)!important}
+.border-emerald-400,.border-emerald-500,.border-emerald-600,.hover\:border-emerald-400:hover,.hover\:border-emerald-500:hover{border-color:var(--acc)!important}
+.ring-emerald-400,.ring-emerald-500,.focus\:ring-emerald-400:focus,.focus\:ring-emerald-500:focus{--tw-ring-color:var(--acc)!important}
+.from-emerald-400,.from-emerald-500,.from-emerald-600{--tw-gradient-from:var(--acc)!important}
+.to-emerald-400,.to-emerald-500,.to-emerald-600{--tw-gradient-to:var(--acc)!important}
+</style>
+<link rel="stylesheet" href="../phone.css">
+</head>
+<body class="bg-slate-50 min-h-screen pb-24 text-slate-900 font-medium relative">
+
+    <nav class="bg-[#0f172a] text-white p-5 sticky top-0 z-50 shadow-xl border-b-2 border-[#0284c7]">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <a href="../index.html" class="p-2 hover:bg-slate-800 rounded-lg text-slate-400 hover:text-white transition-all"><i data-lucide="arrow-left" class="w-5 h-5"></i></a>
+                <h1 class="font-black italic text-xl uppercase tracking-tighter leading-none">SpinPro <span class="text-emerald-500 uppercase text-xs">Customers</span></h1>
+            </div>
+            <button onclick="openModal()" class="bg-emerald-500 hover:bg-emerald-400 text-[#0f172a] px-4 py-2 rounded-xl font-black text-[10px] uppercase flex items-center gap-2 transition-all shadow-sm">
+                <i data-lucide="plus" class="w-4 h-4"></i> New Client
+            </button>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto p-4 mt-6 space-y-6">
+        
+        <!-- Replaces the whole list: shown to admins only, and the database refuses anyone else. -->
+        <section id="import-box" class="hidden bg-slate-900 p-6 rounded-[2.5rem] shadow-xl border-t-4 border-emerald-500 text-white">
+            <div class="flex justify-between items-center mb-4">
+                <div>
+                    <h2 class="font-black uppercase text-[10px] tracking-widest text-emerald-400 italic">SMART SCANNER</h2>
+                    <p class="text-[14px] font-bold">Upload Master List</p>
+                </div>
+                <i data-lucide="database" class="w-6 h-6 text-emerald-400"></i>
+            </div>
+
+            <div class="flex gap-3 mb-4">
+                <label id="db-drop-zone" for="excel-file" class="file-drop-zone flex-1 bg-white/5 border-2 border-dashed border-slate-500 hover:border-emerald-500 hover:bg-emerald-500/10 p-8 rounded-2xl flex flex-col items-center justify-center cursor-pointer transition-all min-h-[140px]" style="--drag-theme: #10b981; --drag-bg: rgba(16, 185, 129, 0.1);">
+                    <i data-lucide="file-spreadsheet" class="w-8 h-8 mb-3 text-emerald-500"></i>
+                    <span id="excel-label" class="text-[11px] font-black uppercase tracking-widest text-center text-slate-300">Drag & Drop Excel/CSV File Here<br><span class="text-[9px] font-medium text-slate-400 normal-case mt-1 inline-block">or click to browse your files</span></span>
+                    <input type="file" id="excel-file" accept=".xlsx, .xls, .csv" class="hidden" onchange="if(this.files[0]) { document.getElementById('excel-label').innerText = this.files[0].name; loadExcel(this.files[0]); }">
+                </label>
+            </div>
+
+            <div class="flex justify-between items-center bg-slate-800 p-4 rounded-2xl">
+                <span class="text-[10px] font-black uppercase tracking-widest text-slate-400">Current Status:</span>
+                <span id="db-status-text" class="bg-emerald-500/20 text-emerald-400 px-3 py-1 rounded-lg text-[9px] font-black uppercase">Synced: 0 Customers</span>
+            </div>
+
+            <button onclick="syncToSupabase()" id="sync-btn" class="w-full mt-4 bg-emerald-500 text-[#0f172a] font-black p-4 rounded-2xl uppercase tracking-widest text-[10px] shadow-lg flex items-center justify-center gap-2 hover:bg-emerald-400 transition-all">
+                <i data-lucide="cloud-upload" class="w-4 h-4"></i> Overwrite & Sync Database
+            </button>
+        </section>
+
+        <section class="bg-white p-6 rounded-[2rem] shadow-sm border space-y-4">
+            <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
+                <h2 class="font-black uppercase text-[10px] tracking-widest text-slate-400 italic">Customer Directory</h2>
+                <div class="relative w-full sm:w-64">
+                    <i data-lucide="search" class="w-4 h-4 absolute left-3 top-2.5 text-slate-400"></i>
+                    <input type="text" id="search-input" onkeyup="filterTable()" placeholder="Search clients..." class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-4 py-2 text-xs font-bold outline-none focus:border-emerald-500 transition-colors">
+                </div>
+            </div>
+            <div class="overflow-x-auto rounded-xl border border-slate-100">
+                <table class="itake-cards w-full text-left whitespace-nowrap">
+                    <thead class="bg-slate-50 text-slate-400 text-[9px] uppercase font-black tracking-widest border-b border-slate-100">
+                        <tr>
+                            <th data-card="off" class="p-4 text-center w-12">No.</th>
+                            <th data-card="text" class="p-4 min-w-[120px]">Company Name</th>
+                            <th data-card="wide" class="p-4 min-w-[240px]">Address</th>
+                            <th data-card="wide" class="p-4 w-56">PIC</th>
+                            <th data-card="wide" class="p-4 w-56">Contact</th>
+                            <th data-card="wide" class="p-4 min-w-[150px]">Email</th>
+                            <th data-card="wide" class="p-4 min-w-[150px]">Remarks</th>
+                            <th data-card="act" class="p-4 text-center w-24">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="customer-table-body" class="divide-y divide-slate-100">
+                        <tr><td colspan="8" class="p-8 text-center text-xs text-slate-400 italic">Loading database...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        <footer class="text-center py-4 mt-6">
+        <p class="text-[9px] font-black uppercase tracking-[0.6em] text-slate-400">© <span class="itake-year">2026</span> ALL RIGHTS RESERVED.</p>
+    </footer>
+</main>
+
+    <div id="customer-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-[100] p-4">
+        <div class="bg-white w-full max-w-lg rounded-[2.5rem] shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="bg-slate-900 p-6 flex justify-between items-center text-white shrink-0">
+                <div>
+                    <h2 id="modal-title" class="font-black italic uppercase tracking-widest text-emerald-400 text-xs">Add Customer</h2>
+                </div>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-white transition-colors"><i data-lucide="x" class="w-6 h-6"></i></button>
+            </div>
+            
+            <div class="p-6 overflow-y-auto space-y-4 flex-1">
+                <input type="hidden" id="form-id">
+                
+                <div class="space-y-1">
+                    <label class="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Company Name</label>
+                    <input type="text" id="form-name" class="input-box" required>
+                </div>
+
+                <div class="space-y-1">
+                    <label class="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Address</label>
+                    <textarea id="form-address" class="input-box min-h-[80px]" rows="3"></textarea>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="space-y-1">
+                        <label class="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">PIC</label>
+                        <input type="text" id="form-pic" class="input-box">
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Contact (H/P)</label>
+                        <input type="text" id="form-hp" class="input-box">
+                    </div>
+                </div>
+
+                <div class="space-y-1">
+                    <label class="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Email Address</label>
+                    <input type="email" id="form-email" class="input-box">
+                </div>
+
+                <div class="space-y-1">
+                    <label class="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Remarks</label>
+                    <input type="text" id="form-remark" class="input-box">
+                </div>
+            </div>
+
+            <div class="p-6 bg-slate-50 border-t border-slate-100 flex gap-3 shrink-0">
+                <button onclick="closeModal()" class="flex-1 bg-white border-2 border-slate-200 text-slate-500 font-black py-4 rounded-2xl uppercase tracking-widest text-[10px] hover:border-slate-300 transition-all">Cancel</button>
+                <button onclick="saveCustomer()" id="save-btn" class="flex-1 bg-emerald-500 text-white font-black py-4 rounded-2xl uppercase tracking-widest text-[10px] shadow-lg hover:bg-emerald-600 transition-all">Save Record</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Escape data before it goes into HTML (config.js).
+        const esc = window.itakeEsc;
+        const SUPABASE_URL = 'https://oroaqmjtormublvaslpj.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_oMACTSKXQDpl54QLNe-vPg_gGeyO1KW';
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        // Approval gate: only admins or staff-table members may use this module.
+        (async () => { try { const { data: { session } } = await supabaseClient.auth.getSession(); if (!session) { window.location.href = "../index.html"; return; } if (!(await itakePortalAllowed(supabaseClient))) window.location.href = "../index.html"; } catch (e) {} })();
+
+        let customerDB = [];
+        let liveDatabase = []; 
+        let isAuthorized = false;
+
+        async function init() {
+            lucide.createIcons();
+            
+            // --- ADDED DRAG AND DROP EVENT LISTENERS (Foolproof Version) ---
+            const dropZone = document.getElementById('db-drop-zone');
+            if(dropZone) {
+                // Prevent default behaviors so the browser allows dropping
+                ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                    dropZone.addEventListener(eventName, (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                    }, false);
+                });
+
+                // Add the emerald highlight when dragging over
+                ['dragenter', 'dragover'].forEach(eventName => {
+                    dropZone.addEventListener(eventName, () => {
+                        dropZone.classList.add('drag-over');
+                    }, false);
+                });
+
+                // Remove the highlight when dragging leaves or drops
+                ['dragleave', 'drop'].forEach(eventName => {
+                    dropZone.addEventListener(eventName, () => {
+                        dropZone.classList.remove('drag-over');
+                    }, false);
+                });
+
+                // Handle the actual file drop
+                dropZone.addEventListener('drop', (e) => {
+                    if(e.dataTransfer.files.length) {
+                        const fileInput = document.getElementById('excel-file');
+                        fileInput.files = e.dataTransfer.files;
+                        document.getElementById('excel-label').innerText = e.dataTransfer.files[0].name;
+                        loadExcel(e.dataTransfer.files[0]);
+                    }
+                });
+            }
+
+            itakeWhoami(supabaseClient).then(who => {
+                isAuthorized = !!who.is_admin;
+                document.getElementById('import-box').classList.toggle('hidden', !isAuthorized);
+            });
+            await fetchCustomers();
+        }
+
+        async function fetchCustomers() {
+            const status = document.getElementById('db-status-text');
+            try {
+                [liveDatabase] = await itakeLoad(supabaseClient, supabaseClient.from('customers').select('*').order('company_name'));
+            } catch (err) {
+                status.innerText = 'NOT LOADED';
+                status.className = "bg-red-500/20 text-red-400 px-3 py-1 rounded-lg text-[9px] font-black uppercase";
+                itakeLoadError(['customer-table-body'], err, fetchCustomers);
+                return;
+            }
+            status.innerText = `SYNCED: ${liveDatabase.length} CUSTOMERS`;
+            status.className = "bg-emerald-500/20 text-emerald-400 px-3 py-1 rounded-lg text-[9px] font-black uppercase";
+            renderTable();
+        }
+
+        function renderTable(dataToRender = liveDatabase) {
+            const tbody = document.getElementById('customer-table-body');
+            tbody.innerHTML = '';
+            if (dataToRender.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-xs text-slate-400 italic">No customers found.</td></tr>`;
+                return;
+            }
+
+            dataToRender.forEach((c, index) => {
+                const row = document.createElement('tr');
+                row.className = "hover:bg-slate-50 transition-colors";
+                
+                // Adjusted min-w and max-w for Company Name, PIC, and Contact
+                row.innerHTML = `
+                    <td class="p-4 text-[10px] font-bold text-slate-400 text-center">${index + 1}</td>
+                    <td class="p-4">
+                        <p class="text-[11px] font-black text-slate-800 break-words whitespace-normal min-w-[100px] max-w-[180px]">${esc(c.company_name || '-')}</p>
+                    </td>
+                    <td class="p-4 text-[10px] text-slate-600 whitespace-normal min-w-[200px] max-w-[320px] leading-relaxed">${esc(c.address || '-')}</td>
+                    <td class="p-4 text-[10px] font-bold text-slate-600 whitespace-normal break-words max-w-[240px]">${esc(c.pic || '-')}</td>
+                    <td class="p-4 text-[10px] font-bold text-slate-600 whitespace-normal break-words max-w-[240px]">${esc(c.hp || '-')}</td>
+                    <td class="p-4 text-[10px] font-bold text-slate-600 whitespace-normal break-all min-w-[150px] max-w-[200px]">${esc(c.email_address || '-')}</td>
+                    <td class="p-4 text-[10px] text-slate-500 whitespace-normal min-w-[150px] max-w-[200px]">${esc(c.remark || '-')}</td>
+                    <td class="p-4 text-center">
+                        <div class="flex justify-center gap-2">
+                            <button onclick='editCustomer(${esc(JSON.stringify(c))})' class="bg-emerald-50 text-emerald-600 hover:bg-emerald-100 p-2 rounded-lg transition-all"><i data-lucide="edit-3" class="w-4 h-4"></i></button>
+                            <button onclick="deleteCustomer(${itakeJsArg(c.id)})" class="bg-red-50 text-red-500 hover:bg-red-100 p-2 rounded-lg transition-all"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+            lucide.createIcons();
+        }
+
+        function filterTable() {
+            if (!liveDatabase.length) return;   // nothing loaded: keep the message that says so
+            const query = document.getElementById('search-input').value.toLowerCase();
+            const filtered = liveDatabase.filter(c => 
+                (c.company_name && c.company_name.toLowerCase().includes(query)) ||
+                (c.pic && c.pic.toLowerCase().includes(query)) ||
+                (c.email_address && c.email_address.toLowerCase().includes(query)) ||
+                (c.remark && c.remark.toLowerCase().includes(query))
+            );
+            renderTable(filtered);
+        }
+
+        async function loadExcel(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const workbook = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+                const rows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { header: 1 });
+                let nIdx = -1, aIdx = -1, pIdx = -1, hIdx = -1, eIdx = -1, rIdx = -1;
+                let temp = [];
+                for (let r = 0; r < rows.length; r++) {
+                    const row = rows[r]; if (!row) continue;
+                    if (nIdx === -1) {
+                        row.forEach((cell, c) => {
+                            const v = String(cell || '').toLowerCase().trim();
+                            if (v.includes('company name')) nIdx = c;
+                            else if (v.includes('email')) eIdx = c; 
+                            else if (v.includes('address')) aIdx = c;
+                            else if (v.includes('pic')) pIdx = c;
+                            else if (v.includes('h/p') || v.includes('hp')) hIdx = c;
+                            else if (v.includes('remark')) rIdx = c;
+                        });
+                    } else if (row[nIdx]) {
+                        temp.push({ 
+                            name: String(row[nIdx] || '').trim(), 
+                            address: aIdx !== -1 ? String(row[aIdx] || '').trim() : '',
+                            pic: pIdx !== -1 ? String(row[pIdx] || '').trim() : '',
+                            hp: hIdx !== -1 ? String(row[hIdx] || '').trim() : '',
+                            email: eIdx !== -1 ? String(row[eIdx] || '').trim() : '',
+                            remark: rIdx !== -1 ? String(row[rIdx] || '').trim() : ''
+                        });
+                    }
+                }
+                customerDB = temp;
+                document.getElementById('db-status-text').innerText = `READY TO SYNC: ${customerDB.length} CUSTOMERS`;
+                document.getElementById('db-status-text').className = "bg-yellow-500/20 text-yellow-600 px-3 py-1 rounded-lg text-[9px] font-black uppercase";
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        async function syncToSupabase() {
+            const btn = document.getElementById('sync-btn');
+            if (!isAuthorized) return itakeNotify("Action restricted to Administrators only.");
+            if (customerDB.length === 0) return itakeNotify("Please select an Excel file first.");
+            if (!(await itakeConfirm("WARNING: This will overwrite the entire database with the uploaded Excel file. Continue?", { ok: 'Overwrite', danger: true }))) return;
+            
+            btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Syncing...`; btn.disabled = true;
+            lucide.createIcons();
+            try {
+                const rows = customerDB.map(c => ({
+                    company_name: c.name, address: c.address, pic: c.pic, hp: c.hp, email_address: c.email, remark: c.remark
+                }));
+                const { data, error } = await supabaseClient.rpc('replace_customers', { p_rows: rows });
+                if (error) {
+                    const missing = error.code === 'PGRST202' || /replace_customers/.test(error.message || '');
+                    throw new Error(missing
+                        ? 'The safe import is not installed on the database yet. Nothing was deleted. Apply the SQL migration, then try again.'
+                        : itakeDbMessage(error));
+                }
+                itakeDone(`Cloud database updated (${data} customers).`);
+                await fetchCustomers(); 
+                document.getElementById('excel-file').value = "";
+                document.getElementById('excel-label').innerHTML = `Drag & Drop Excel/CSV File Here<br><span class="text-[9px] font-medium text-slate-400 normal-case mt-1 inline-block">or click to browse your files</span>`;
+            } catch (err) { itakeNotify("Sync Error: " + err.message); }
+            finally { 
+                btn.innerHTML = `<i data-lucide="cloud-upload" class="w-4 h-4"></i> Overwrite & Sync Database`; 
+                btn.disabled = false; lucide.createIcons(); 
+            }
+        }
+
+        function openModal() {
+            document.getElementById('form-id').value = '';
+            document.getElementById('form-name').value = '';
+            document.getElementById('form-address').value = '';
+            document.getElementById('form-pic').value = '';
+            document.getElementById('form-hp').value = '';
+            document.getElementById('form-email').value = '';
+            document.getElementById('form-remark').value = '';
+            document.getElementById('modal-title').innerText = "Add Customer";
+            document.getElementById('customer-modal').style.display = 'flex';
+        }
+
+        function editCustomer(c) {
+            document.getElementById('form-id').value = c.id;
+            document.getElementById('form-name').value = c.company_name || '';
+            document.getElementById('form-address').value = c.address || '';
+            document.getElementById('form-pic').value = c.pic || '';
+            document.getElementById('form-hp').value = c.hp || '';
+            document.getElementById('form-email').value = c.email_address || '';
+            document.getElementById('form-remark').value = c.remark || '';
+            document.getElementById('modal-title').innerText = "Edit Customer";
+            document.getElementById('customer-modal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('customer-modal').style.display = 'none';
+        }
+
+        async function saveCustomer() {
+            const id = document.getElementById('form-id').value;
+            const name = document.getElementById('form-name').value.trim();
+            if(!name) return itakeNotify("Company Name is required.");
+
+            const payload = {
+                company_name: name,
+                address: document.getElementById('form-address').value,
+                pic: document.getElementById('form-pic').value,
+                hp: document.getElementById('form-hp').value,
+                email_address: document.getElementById('form-email').value,
+                remark: document.getElementById('form-remark').value
+            };
+
+            const btn = document.getElementById('save-btn');
+            btn.innerText = "Saving..."; btn.disabled = true;
+
+            try {
+                const { error } = await itakeSaveRow(id
+                    ? supabaseClient.from('customers').update(payload).eq('id', id)
+                    : supabaseClient.from('customers').insert(payload));
+                if (error) throw error;
+                closeModal();
+                await fetchCustomers();
+            } catch (err) {
+                itakeNotify("The record was not saved. " + itakeDbMessage(err));
+            } finally {
+                btn.innerText = "Save Record"; btn.disabled = false;
+            }
+        }
+
+        async function deleteCustomer(id) {
+            const c = liveDatabase.find(x => x.id === id);
+            if (!c || !(await itakeConfirm(`Are you sure you want to delete ${c.company_name || 'this customer'}?`, { ok: 'Delete', danger: true }))) return;
+            await itakeChange(supabaseClient.from('customers').delete().eq('id', id), 'delete the customer');
+            await fetchCustomers();
+        }
+
+        window.onload = init;
+    </script>
+<script>
+/* Delete/purge buttons: admins only, from the database admin list (config.js). */
+itakeDeleteGuard(supabaseClient);
+</script>
+</body>
+</html>

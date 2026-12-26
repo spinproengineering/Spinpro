@@ -1,0 +1,82 @@
+/* Phone layout, shared by every page. Screens of 640 px and wider are not affected, except by the last two rules.
+   Tailwind adds its own styles while the page loads, so these need !important to win. */
+@media (max-width: 639.98px) {
+
+  /* ---- Text: 11 px is the smallest ---- */
+  .text-\[7px\], .text-\[8px\], .text-\[9px\], .badge, label.lbl { font-size: 11px !important; }
+  .text-\[10px\], .item-number-badge, .badge-ongoing, .badge-pending, .badge-done, .badge-100, .badge-incomplete { font-size: 12px !important; }
+  .text-\[11px\], .text-\[12px\], .text-xs, #toast { font-size: 13px !important; }
+  .tracking-widest { letter-spacing: .04em !important; }
+  .tracking-\[0\.2em\], .tracking-\[0\.5em\], .tracking-\[0\.6em\] { letter-spacing: .1em !important; }
+
+  /* ---- Less empty space around the content ---- */
+  .p-6 { padding: 16px !important; }
+  .p-8 { padding: 20px !important; }
+  .rounded-\[2\.5rem\], .rounded-\[2rem\] { border-radius: 1.4rem !important; }
+  .truncate { white-space: normal !important; }
+  input, select, textarea { min-width: 0 !important; max-width: 100%; }
+  input[type="date"].input-box { padding-left: 10px !important; padding-right: 8px !important; }
+  .item-row input { border-bottom: 1px solid #cbd5e1 !important; padding: 4px 2px !important; }
+
+  /* ---- Header: the tabs get their own line when they don't fit beside the title ---- */
+  nav.sticky { padding: 10px 12px !important; }
+  nav.sticky > div { flex-wrap: wrap; gap: 8px 12px; }
+  nav.sticky > div > * { flex: 0 0 auto; }
+  nav.sticky > div > div + div { flex: 1 0 auto; max-width: 100%; }
+  nav.sticky > div > div.bg-slate-800 { gap: 2px !important; }
+  nav.sticky > div > div + div > button { flex: 1 1 auto; justify-content: center; padding: 10px 3px !important; font-size: 12px !important; letter-spacing: 0 !important; text-transform: none !important; }
+  aside nav.no-scrollbar { gap: 2px !important; padding: 0 8px 10px !important; }
+  aside .nav-item { flex: 1 1 auto; justify-content: center; padding: 10px 4px !important; }
+  aside .nav-item svg, aside .nav-item i { display: none; }
+
+  /* ---- Tables as cards: every row is a card, a column heading is the label of its value (itakeCards in config.js) ---- */
+  .itake-cards, .itake-cards > thead, .itake-cards > tbody { display: block; width: 100%; min-width: 0 !important; border: 0 !important; }
+  .itake-cards > colgroup, .itake-cards > thead > tr:first-child { display: none; }
+  .itake-cards > tbody > tr { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px 12px; padding: 16px 14px; border: 0 !important; }
+  .itake-cards > tbody > tr + tr { border-top: 8px solid #f1f5f9 !important; }
+  .itake-cards > tbody > tr > td { display: block; grid-column: 1 / -1; min-width: 0 !important; max-width: none !important; white-space: normal !important; }
+  .itake-cards > tbody > tr > td[data-label] { grid-column: span 3; padding: 0 !important; text-align: left !important; overflow-wrap: anywhere; }
+  .itake-cards td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 2px; font-size: 11px; font-weight: 600; line-height: 1.3; letter-spacing: 0; text-transform: none; opacity: .65; }
+  .itake-cards td p, .itake-cards td input, .itake-cards td select { min-width: 0 !important; max-width: none !important; }
+  .itake-cards td .truncate, .itake-cards td.truncate { overflow: visible; }
+  .itake-cards td .items-end { align-items: flex-start; }
+  .itake-cards td select { width: 100%; }
+  .itake-cards td .inline-input { background: #f8fafc; border-color: #e2e8f0; }
+  /* How a column is shown: data-card on its heading */
+  .itake-cards > tbody > tr > td[data-card~="head"] { grid-column: span 4; order: -3; font-size: 16px !important; font-weight: 900; }
+  .itake-cards > tbody > tr > td[data-card~="side"] { grid-column: span 2; order: -2; text-align: right !important; }
+  .itake-cards > tbody > tr > td[data-card~="text"] { grid-column: 1 / -1; order: -1; }
+  .itake-cards > tbody > tr > td[data-card~="wide"] { grid-column: 1 / -1; }
+  .itake-cards > tbody > tr > td[data-card~="last"] { order: 1; }
+  .itake-cards > tbody > tr > td[data-card~="act"] { grid-column: 1 / -1; order: 2; text-align: right !important; }
+  .itake-cards > tbody > tr > td[data-card~="third"] { grid-column: span 2; }
+  .itake-cards > tbody > tr > td[data-card~="act"] > div { justify-content: flex-end; }
+  .itake-cards > tbody > tr > td[data-card~="act"] button, .itake-cards > tbody > tr > td[data-card~="act"] a { padding: 10px; }
+  .itake-cards td[data-card~="head"]::before, .itake-cards td[data-card~="side"]::before, .itake-cards td[data-card~="text"]::before, .itake-cards td[data-card~="act"]::before { display: none; }
+  .itake-cards > tbody > tr > td[data-card~="off"], .itake-cards > tbody > tr > td[data-card~="none"] { display: none; }
+
+  /* The filter boxes above a list */
+  .itake-cards > thead > tr + tr { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 14px; }
+  .itake-cards > thead > tr + tr > th { padding: 0 !important; text-align: left; }
+  .itake-cards > thead > tr + tr > th::before { content: attr(data-label); display: block; margin-bottom: 3px; font-size: 11px; font-weight: 700; color: #475569; }
+  .itake-cards > thead > tr + tr > th:empty { display: none; }
+  .itake-cards:not(.itake-more) > thead > tr > th[data-more], .itake-cards.itake-more > thead > tr > th[data-more-button] { display: none; }
+  .itake-cards > thead > tr > th[data-more-button] { grid-column: 1 / -1; }
+  .itake-cards > thead > tr > th[data-more-button]::before { display: none; }
+}
+
+/* An iPhone zooms in when a tapped box has text smaller than 16 px. Phones on their side are wider than 640 px. */
+@media (max-width: 639.98px), (max-height: 500px) and (pointer: coarse) {
+  :root input:not([type="checkbox"]):not([type="radio"]), :root select, :root textarea { font-size: 16px !important; }
+}
+
+/* Tablets and computers: when a list is wider than its box, the column with the buttons stays in view. Its cells need a
+   background for that (white, like the lists); a row with a colour of its own keeps it. */
+@media (min-width: 640px) {
+  .itake-cards > thead > tr > th[data-card~="act"], .itake-cards > tbody > tr > td[data-card~="act"] { position: sticky; right: 0; }
+  :where(.itake-cards > thead) { background: #fff; }
+  .itake-cards > thead > tr:first-child:has(> th[data-card~="act"]), .itake-cards > thead > tr > th[data-card~="act"] { background: inherit; }
+  .itake-cards > tbody > tr > td[data-card~="act"] { background: inherit; }
+  .itake-cards > tbody > tr:not([class^="bg-"]):not([class*=" bg-"]) > td[data-card~="act"] { background: #fff; }
+  .itake-cards > tbody > tr:not([class^="bg-"]):not([class*=" bg-"]):hover > td[data-card~="act"] { background: #f8fafc; }
+}

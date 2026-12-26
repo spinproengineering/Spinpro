@@ -122,6 +122,42 @@ CREATE TABLE IF NOT EXISTS project_logs (
   created_at   TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- Customer database (customers/ and receiptsender/). Column names follow
+-- ITAKE's table so the ported modules work unchanged.
+CREATE TABLE IF NOT EXISTS customers (
+  id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  company_name  TEXT NOT NULL,
+  email_address TEXT NOT NULL,
+  address       TEXT,
+  pic           TEXT,
+  hp            TEXT,
+  remark        TEXT,
+  created_at    TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Company vehicles (vehicle/). insurance_expiry is TEXT, not DATE: that is how
+-- ITAKE's table stores it and the module reads it as a string.
+CREATE TABLE IF NOT EXISTS vehicles (
+  id                 BIGINT PRIMARY KEY,
+  car_model          TEXT,
+  plate_number       TEXT NOT NULL,
+  year_purchase      TEXT,
+  date_purchased     DATE,
+  insurance_company  TEXT,
+  insurance_cost     NUMERIC(12,2),
+  insurance_expiry   TEXT,
+  ncd                NUMERIC(5,2),
+  road_tax_expiry    DATE,
+  road_tax_cost      NUMERIC(12,2),
+  pic                TEXT,
+  pic_email          TEXT,
+  remark             TEXT,
+  voc_url            TEXT,
+  reminder_sent      BOOLEAN DEFAULT FALSE,
+  last_reminder_date TIMESTAMPTZ,
+  created_at         TIMESTAMPTZ DEFAULT timezone('utc', now())
+);
+
 -- Key/value config. Also the target of the portal keep-alive ping.
 CREATE TABLE IF NOT EXISTS settings (
   key   TEXT PRIMARY KEY,
@@ -152,6 +188,8 @@ CREATE INDEX IF NOT EXISTS idx_logs_year     ON logs(year);
 CREATE INDEX IF NOT EXISTS idx_logs_status   ON logs(status);
 CREATE INDEX IF NOT EXISTS idx_proj_status   ON project_logs(status);
 CREATE INDEX IF NOT EXISTS idx_proj_year     ON project_logs(year);
+CREATE INDEX IF NOT EXISTS idx_cust_company ON customers(company_name);
+CREATE INDEX IF NOT EXISTS idx_veh_plate    ON vehicles(plate_number);
 
 -- ---------- 3. Helpers -------------------------------------
 
@@ -172,6 +210,8 @@ $$;
 
 ALTER TABLE staff        ENABLE ROW LEVEL SECURITY;
 ALTER TABLE project_logs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE customers    ENABLE ROW LEVEL SECURITY;
+ALTER TABLE vehicles     ENABLE ROW LEVEL SECURITY;
 ALTER TABLE po_logs      ENABLE ROW LEVEL SECURITY;
 ALTER TABLE cash_claims  ENABLE ROW LEVEL SECURITY;
 ALTER TABLE staff_claims ENABLE ROW LEVEL SECURITY;
@@ -213,6 +253,20 @@ DROP POLICY IF EXISTS proj_read  ON project_logs;
 DROP POLICY IF EXISTS proj_write ON project_logs;
 CREATE POLICY proj_read  ON project_logs FOR SELECT TO authenticated USING (true);
 CREATE POLICY proj_write ON project_logs FOR ALL
+  USING (is_portal_admin()) WITH CHECK (is_portal_admin());
+
+-- customers and vehicles: shared company records, same shape as staff and
+-- project_logs -- any signed-in user reads them, only admins change them.
+DROP POLICY IF EXISTS cust_read  ON customers;
+DROP POLICY IF EXISTS cust_write ON customers;
+CREATE POLICY cust_read  ON customers FOR SELECT TO authenticated USING (true);
+CREATE POLICY cust_write ON customers FOR ALL
+  USING (is_portal_admin()) WITH CHECK (is_portal_admin());
+
+DROP POLICY IF EXISTS veh_read  ON vehicles;
+DROP POLICY IF EXISTS veh_write ON vehicles;
+CREATE POLICY veh_read  ON vehicles FOR SELECT TO authenticated USING (true);
+CREATE POLICY veh_write ON vehicles FOR ALL
   USING (is_portal_admin()) WITH CHECK (is_portal_admin());
 
 -- Purchase Orders: submitters see and file their own; admins see all
