@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+    <link rel="manifest" href="manifest.json">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="icon" href="../logo.png" type="image/PNG">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="../vendor/emailjs.min.js"></script>
+    <script src="../config.js"></script>
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+    <script src="https://unpkg.com/lucide@1.95.0/dist/umd/lucide.min.js"></script>
+    <script src="../vendor/supabase-js.min.js"></script>
+    <title>SpinPro | Project Coordination</title>
+    <script>
+        document.documentElement.style.display = 'none';
+        const GUARD_URL = 'https://oroaqmjtormublvaslpj.supabase.co';
+        const GUARD_KEY = 'sb_publishable_oMACTSKXQDpl54QLNe-vPg_gGeyO1KW';
+        const guardClient = supabase.createClient(GUARD_URL, GUARD_KEY);
+        async function checkSession() {
+            const { data: { session } } = await guardClient.auth.getSession();
+            if (!session) { window.location.href = "../index.html"; return; }
+            if (await itakePortalAllowed(guardClient)) document.documentElement.style.display = '';
+            else window.location.href = '../index.html';
+        }
+        checkSession();
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+        body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+        .nav-item.active { background:#1e293b; color:#fff; }
+        .no-scrollbar::-webkit-scrollbar { display:none; }
+        .no-scrollbar { -ms-overflow-style:none; scrollbar-width:none; }
+        @media (max-width:767px){ .nav-item{ scroll-snap-align:start; } nav.no-scrollbar{ scroll-snap-type:x proximity; } }
+        .badge { padding:2px 9px; border-radius:9999px; font-size:9px; font-weight:800; text-transform:uppercase; letter-spacing:.04em; display:inline-block; }
+        .b-open { background:#eff6ff; color:#2563eb; }
+        .b-progress { background:#fef3c7; color:#92400e; }
+        .b-check { background:#e0e7ff; color:#4338ca; }
+        .b-rev { background:#ffedd5; color:#c2410c; }
+        .b-submit { background:#f3e8ff; color:#7e22ce; }
+        .b-done { background:#dcfce7; color:#166534; }
+        .status-sel option { background:#fff; color:#0f172a; }
+        @keyframes livePing { 75%,100% { transform:scale(2.2); opacity:0; } }
+        .live-ping { animation: livePing 1.6s cubic-bezier(0,0,.2,1) infinite; }
+        @media (prefers-reduced-motion: reduce) { .live-ping { animation:none; } }
+        .b-hold { background:#f1f5f9; color:#475569; }
+        .b-notreq { background:#f8fafc; color:#94a3b8; }
+    .b-assigned { background:#cffafe; color:#0e7490; }
+        .b-active { background:#eff6ff; color:#2563eb; }
+        .b-completed { background:#dcfce7; color:#166534; }
+        .b-onhold { background:#f1f5f9; color:#475569; }
+        .p-high { background:#fee2e2; color:#dc2626; }
+        .p-medium { background:#fef3c7; color:#92400e; }
+        .p-low { background:#f1f5f9; color:#64748b; }
+        .stat-card { background:#fff; border:1px solid #e5e7eb; border-radius:14px; padding:16px 18px; }
+        table th { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:#64748b; }
+        .modal-bg { background:rgba(15,23,42,.55); backdrop-filter:blur(3px); }
+        .inp { border:2px solid #f1f5f9; padding:.55rem .8rem; border-radius:.7rem; background:#f8fafc; font-weight:600; width:100%; outline:none; font-size:13px; transition:.15s; }
+        .inp:focus { border-color:#3b82f6; background:#fff; }
+        label.lbl { font-size:9px; font-weight:800; text-transform:uppercase; letter-spacing:.08em; color:#94a3b8; margin-left:2px; }
+    </style>
+<style>/* module accent theme */
+:root{--acc:#ea580c}
+.bg-emerald-500,.bg-emerald-600{background-color:var(--acc)!important}
+.bg-emerald-700,.hover\:bg-emerald-600:hover,.hover\:bg-emerald-700:hover{background-color:color-mix(in srgb,var(--acc) 84%,#000)!important}
+.bg-emerald-400,.hover\:bg-emerald-400:hover,.hover\:bg-emerald-500:hover{background-color:color-mix(in srgb,var(--acc) 80%,#fff)!important}
+.bg-emerald-50{background-color:color-mix(in srgb,var(--acc) 8%,#fff)!important}
+.bg-emerald-100{background-color:color-mix(in srgb,var(--acc) 16%,#fff)!important}
+.bg-emerald-200{background-color:color-mix(in srgb,var(--acc) 26%,#fff)!important}
+.text-emerald-300{color:color-mix(in srgb,var(--acc) 60%,#fff)!important}
+.text-emerald-400{color:color-mix(in srgb,var(--acc) 80%,#fff)!important}
+.text-emerald-500,.text-emerald-600,.text-emerald-700,.text-emerald-800{color:var(--acc)!important}
+.border-emerald-300{border-color:color-mix(in srgb,var(--acc) 45%,#fff)!important}
+.border-emerald-400,.border-emerald-500,.border-emerald-600,.hover\:border-emerald-400:hover,.hover\:border-emerald-500:hover{border-color:var(--acc)!important}
+.ring-emerald-400,.ring-emerald-500,.focus\:ring-emerald-400:focus,.focus\:ring-emerald-500:focus{--tw-ring-color:var(--acc)!important}
+.from-emerald-400,.from-emerald-500,.from-emerald-600{--tw-gradient-from:var(--acc)!important}
+.to-emerald-400,.to-emerald-500,.to-emerald-600{--tw-gradient-to:var(--acc)!important}
+</style>
+<link rel="stylesheet" href="../phone.css">
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen">
+
+<div class="md:flex">
+    <aside class="bg-[#0f172a] text-white md:w-60 md:min-h-screen md:fixed md:top-0 md:left-0 flex flex-col shrink-0 z-40 border-b-4 md:border-b-0 md:border-r-4 border-[#ea580c]">
+        <div class="px-4 pt-4 pb-2 md:p-6 flex items-center gap-3 md:block">
+            <a href="../index.html" class="p-1.5 hover:bg-slate-800 rounded-lg text-slate-400 hover:text-white transition-all md:hidden shrink-0" title="Back to Portal"><i data-lucide="arrow-left" class="w-5 h-5"></i></a>
+            <div><h1 class="font-black uppercase leading-tight text-sm tracking-tight">Project<br class="hidden md:block"> Coordination</h1></div>
+            <a href="../index.html" class="hidden md:inline-flex md:mt-3 items-center gap-2 text-[10px] font-bold text-slate-300 hover:text-white bg-slate-800/70 hover:bg-slate-700 px-3 py-1.5 rounded-lg transition-all whitespace-nowrap"><i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Back to Portal</a>
+        </div>
+        <nav class="flex md:flex-col gap-1 px-3 pb-3 md:pb-0 overflow-x-auto no-scrollbar">
+            <button onclick="showView('dashboard')" id="nav-dashboard" class="nav-item active text-left px-4 py-2.5 rounded-lg text-[12px] font-bold text-slate-300 hover:bg-slate-800 transition-all whitespace-nowrap flex items-center gap-2"><i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard</button>
+            <button onclick="showView('projects')" id="nav-projects" class="nav-item text-left px-4 py-2.5 rounded-lg text-[12px] font-bold text-slate-300 hover:bg-slate-800 transition-all whitespace-nowrap flex items-center gap-2"><i data-lucide="folder-kanban" class="w-4 h-4"></i> Projects</button>
+            <button onclick="showView('mytasks')" id="nav-mytasks" class="nav-item text-left px-4 py-2.5 rounded-lg text-[12px] font-bold text-slate-300 hover:bg-slate-800 transition-all whitespace-nowrap flex items-center gap-2"><i data-lucide="user-check" class="w-4 h-4"></i> My Tasks</button>
+            <button onclick="showView('alltasks')" id="nav-alltasks" class="nav-item text-left px-4 py-2.5 rounded-lg text-[12px] font-bold text-slate-300 hover:bg-slate-800 transition-all whitespace-nowrap flex items-center gap-2"><i data-lucide="list-checks" class="w-4 h-4"></i> All Tasks</button>
+            <button onclick="showView('trash')" id="nav-trash" class="nav-item text-left px-4 py-2.5 rounded-lg text-[12px] font-bold text-slate-300 hover:bg-slate-800 transition-all whitespace-nowrap flex items-center gap-2"><i data-lucide="archive-restore" class="w-4 h-4"></i> Trash</button>
+        </nav>
+    </aside>
+
+    <main class="md:ml-60 flex-1 min-w-0 p-4 md:p-8 max-w-full">
+        <div class="flex flex-wrap justify-between items-center gap-x-4 gap-y-2 mb-6">
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <h2 id="view-title" class="text-xl md:text-2xl font-black tracking-tight">Dashboard</h2>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <div class="h-9 inline-flex items-center gap-2.5 bg-[#0f172a] rounded-xl pl-3 pr-3.5 shadow-md ring-1 ring-orange-500/40" title="Malaysia time (MYT)">
+                    <span class="relative flex w-2 h-2"><span class="live-ping absolute inline-flex h-full w-full rounded-full opacity-75" style="background:var(--acc)"></span><span class="relative inline-flex rounded-full w-2 h-2" style="background:var(--acc)"></span></span>
+                    <i data-lucide="clock" class="w-4 h-4" style="color:var(--acc)"></i>
+                    <span id="clock-date" class="text-[11px] md:text-xs font-bold text-slate-300"></span>
+                    <span id="clock-time" class="text-base md:text-lg font-black text-white tracking-tight" style="font-variant-numeric:tabular-nums"></span>
+                    <span class="text-[9px] font-black tracking-widest" style="color:var(--acc)">MYT</span>
+                </div>
+                <button onclick="exportTasksCSV()" class="h-9 bg-emerald-600 hover:bg-emerald-700 text-white px-4 rounded-xl font-black text-[10px] uppercase tracking-widest inline-flex items-center gap-2"><i data-lucide="download" class="w-4 h-4"></i> Tasks CSV</button>
+                <button onclick="exportProjectsCSV()" class="h-9 bg-white border-2 border-slate-200 hover:border-slate-400 text-slate-700 px-4 rounded-xl font-black text-[10px] uppercase tracking-widest inline-flex items-center gap-2"><i data-lucide="download" class="w-4 h-4"></i> Projects CSV</button>
+                <span id="me-avatar" class="h-9 min-w-[2.25rem] px-2.5 rounded-xl inline-flex items-center justify-center text-[12px] font-black tracking-wide" style="background:#e2e8f0;color:#1e293b" title="Signed in" aria-label="Signed in"></span>
+            </div>
+        </div>
+
+        <div id="load-error"></div>
+        <div id="views">
+        <section id="view-dashboard">
+            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 md:gap-4 mb-6">
+                <div class="stat-card"><p class="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1">Total Projects</p><p id="s-total" class="text-2xl font-black">0</p></div>
+                <div class="stat-card"><p class="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1">Active Projects</p><p id="s-active" class="text-2xl font-black">0</p></div>
+                <div class="stat-card"><p class="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1">Open Tasks</p><p id="s-open" class="text-2xl font-black">0</p></div>
+                <div class="stat-card"><p class="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1">Overdue</p><p id="s-overdue" class="text-2xl font-black text-red-600">0</p></div>
+                <div class="stat-card"><p class="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1">Due in 7 Days</p><p id="s-due7" class="text-2xl font-black text-amber-600">0</p></div>
+                <div class="stat-card"><p class="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1">Completed</p><p id="s-done" class="text-2xl font-black text-emerald-600">0</p></div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 mb-6">
+                <h3 class="font-black text-sm mb-4">Overdue Tasks</h3>
+                <div id="dash-overdue" class="space-y-2"></div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-5">
+                <h3 class="font-black text-sm mb-4">Active Projects</h3>
+                <div class="overflow-x-auto"><table class="itake-cards w-full text-left whitespace-nowrap">
+                    <thead class="border-b border-slate-100"><tr><th data-card="head" class="p-3">Project ID</th><th data-card="text" class="p-3">Project</th><th data-card="third" class="p-3">Type</th><th data-card="last" class="p-3">Leads</th><th data-card="third" class="p-3">Target</th><th data-card="side" class="p-3">Status</th><th data-card="last" class="p-3">Progress</th><th data-card="third" class="p-3 text-center">Tasks</th></tr></thead>
+                    <tbody id="dash-projects" class="divide-y divide-slate-50 text-[12px] font-semibold"></tbody>
+                </table></div>
+            </div>
+        </section>
+
+        <section id="view-projects" class="hidden">
+            <div class="flex flex-wrap sm:flex-nowrap justify-between items-center mb-4 gap-2">
+                <input id="proj-search" onkeyup="renderProjects()" placeholder="Search projects..." class="inp sm:max-w-xs">
+                <div class="flex gap-2 shrink-0">
+                    <button onclick="openImportModal()" class="bg-white border-2 border-slate-200 hover:border-slate-400 text-slate-700 px-4 py-2.5 rounded-xl font-black text-[10px] uppercase tracking-widest flex items-center gap-2"><i data-lucide="download" class="w-4 h-4"></i> Import</button>
+                    <button onclick="openProjectModal()" class="bg-slate-900 hover:bg-black text-white px-4 py-2.5 rounded-xl font-black text-[10px] uppercase tracking-widest flex items-center gap-2"><i data-lucide="plus" class="w-4 h-4"></i> Add Project</button>
+                </div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-5"><div class="overflow-x-auto"><table class="itake-cards w-full text-left whitespace-nowrap">
+                <thead class="border-b border-slate-100"><tr><th data-card="head" class="p-3">Project ID</th><th data-card="text" class="p-3">Project</th><th data-card="third" class="p-3">Category</th><th data-card="third" class="p-3">Type</th><th data-card="last" class="p-3">Leads</th><th data-card="third" class="p-3">Target</th><th data-card="side" class="p-3">Status</th><th data-card="last" class="p-3">Progress</th><th data-card="third last" class="p-3 text-center">Tasks</th><th data-card="act" class="p-3"></th></tr></thead>
+                <tbody id="projects-body" class="divide-y divide-slate-50 text-[12px] font-semibold"></tbody>
+            </table></div></div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 mt-6">
+                <div class="flex items-baseline justify-between gap-3 mb-4"><h3 class="font-black text-sm">Archived Projects</h3><p class="text-[11px] text-slate-400">Completed projects moved out of the active list</p></div>
+                <div class="overflow-x-auto"><table class="itake-cards w-full min-w-[900px] table-fixed text-left">
+                    <colgroup><col class="w-20"><col><col class="w-32"><col class="w-20"><col class="w-40"><col class="w-28"><col class="w-32"><col class="w-16"></colgroup>
+                    <thead class="border-b border-slate-100"><tr><th data-card="head" class="p-3">Project ID</th><th data-card="text" class="p-3">Project</th><th data-card="third" class="p-3">Category</th><th data-card="third" class="p-3">Type</th><th data-card="last" class="p-3">Leads</th><th data-card="third" class="p-3">Archived</th><th data-card="last" class="p-3">Progress</th><th data-card="act" class="p-3"></th></tr></thead>
+                    <tbody id="projects-archived" class="divide-y divide-slate-50 text-[12px] font-semibold"></tbody>
+                </table></div>
+            </div>
+        </section>
+
+        <section id="view-mytasks" class="hidden">
+            <div class="flex flex-wrap gap-2 mb-4">
+                <select id="mt-project" onchange="renderMyTasks()" class="inp max-w-[240px]"><option value="">All Projects</option></select>
+                <select id="mt-status" onchange="renderMyTasks()" class="inp max-w-[170px]"><option value="">All Statuses</option></select>
+            </div>
+            <div id="mytasks-list" class="space-y-3"></div>
+        </section>
+
+        <section id="view-alltasks" class="hidden">
+            <div class="flex flex-wrap gap-2 mb-4 items-center">
+                <select id="at-status" onchange="renderAllTasks()" class="inp max-w-[170px]"><option value="">All Statuses</option></select>
+                <select id="at-project" onchange="renderAllTasks()" class="inp max-w-[220px]"><option value="">All Projects</option></select>
+                <select id="at-assignee" onchange="renderAllTasks()" class="inp max-w-[180px]"><option value="">All PICs</option></select>
+                <input id="at-search" onkeyup="renderAllTasks()" placeholder="Search tasks..." class="inp max-w-[220px]">
+                <label class="inline-flex items-center gap-2 text-[11px] font-bold text-slate-500 cursor-pointer select-none"><input type="checkbox" id="at-archived" onchange="renderAllTasks()"> Show archived</label>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-5"><div class="overflow-x-auto"><table class="itake-cards w-full text-left whitespace-nowrap">
+                <thead class="border-b border-slate-100"><tr><th data-card="text" class="p-3">Task</th><th class="p-3">Branch / Station</th><th data-card="wide" class="p-3">Project</th><th class="p-3">PIC</th><th class="p-3">Due</th><th class="p-3">Status</th><th data-card="act" class="p-3"></th></tr></thead>
+                <tbody id="alltasks-body" class="divide-y divide-slate-50 text-[12px] font-semibold"></tbody>
+            </table></div></div>
+        </section>
+
+        <section id="view-trash" class="hidden">
+            <p class="text-[12px] text-slate-500 mb-4">Deleted projects and tasks stay here for <b>14 days</b> and can be restored. After that they are permanently removed.</p>
+            <h3 class="text-[11px] font-black uppercase tracking-widest text-slate-400 mb-2">Deleted Projects</h3>
+            <div id="trash-projects" class="space-y-2 mb-6"></div>
+            <h3 class="text-[11px] font-black uppercase tracking-widest text-slate-400 mb-2">Deleted Tasks</h3>
+            <div id="trash-tasks" class="space-y-2"></div>
+        </section>
+
+        <section id="view-project" class="hidden">
+            <button onclick="showView('projects')" class="mb-4 text-[11px] font-black uppercase tracking-widest text-slate-400 hover:text-slate-800 flex items-center gap-1.5"><i data-lucide="arrow-left" class="w-4 h-4"></i> Back to Projects</button>
+            <div class="bg-slate-900 rounded-2xl p-5 text-white mb-4 flex justify-between items-start gap-3">
+                <div>
+                    <p class="text-[9px] font-black uppercase tracking-widest text-emerald-400" id="tm-pid"></p>
+                    <h3 id="tm-title" class="font-black text-lg"></h3>
+                    <p class="text-[11px] text-slate-400 font-semibold mt-0.5" id="tm-sub"></p>
+                </div>
+            </div>
+            <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
+                <p class="text-[11px] font-black uppercase tracking-widest text-slate-400" id="tm-count">0 Tasks</p>
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="tm-status-filter" onchange="renderProjectTasks()" class="inp max-w-[180px] text-[11px]"><option value="">All Progress</option></select>
+                    <div class="flex gap-2" id="tm-actions">
+                        <button id="tm-add-btn" onclick="openTaskModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl font-black text-[10px] uppercase tracking-widest flex items-center gap-2"><i data-lucide="plus" class="w-4 h-4"></i> Add Task</button>
+                    </div>
+                </div>
+            </div>
+            <div id="tm-list" class="space-y-4"></div>
+        </section>
+        </div>
+    </main>
+</div>
+
+<!-- IMPORT PICKER -->
+<div id="import-modal" class="fixed inset-0 modal-bg hidden items-center justify-center z-[105] p-4">
+    <div class="bg-white w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+        <div class="bg-slate-900 p-5 flex justify-between items-center text-white shrink-0">
+            <div><h3 class="font-black uppercase tracking-widest text-xs">Import from Project Management</h3><p class="text-[10px] text-slate-400 font-semibold">Ongoing projects only · copies Project ID, Client &amp; Description.</p></div>
+            <button onclick="closeModal('import-modal')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <div class="p-3 border-b shrink-0 space-y-3">
+            <div id="imp-tabs" class="flex gap-1 bg-slate-100 p-1 rounded-xl overflow-x-auto"></div>
+            <input id="imp-search" onkeyup="renderImportList()" placeholder="Search project ID, client, description..." class="inp">
+        </div>
+        <div id="imp-list" class="p-3 overflow-y-auto space-y-2 flex-1"></div>
+    </div>
+</div>
+
+<!-- PROJECT MODAL -->
+<div id="project-modal" class="fixed inset-0 modal-bg hidden items-center justify-center z-[100] p-4">
+    <div class="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+        <div class="bg-slate-900 p-5 flex justify-between items-center text-white shrink-0">
+            <h3 id="pm-title" class="font-black uppercase tracking-widest text-xs">New Project</h3>
+            <button onclick="closeModal('project-modal')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <div class="p-6 overflow-y-auto space-y-3">
+            <input type="hidden" id="pm-id">
+            <div class="grid grid-cols-2 gap-3">
+                <div class="space-y-1"><label class="lbl">Project ID *</label><input id="pm-project-id" class="inp" placeholder="e.g. S093"></div>
+                <div class="space-y-1"><label class="lbl">Type</label><select id="pm-type" class="inp"><option value="">—</option><option>New</option><option>Upgrade</option><option>Bomba</option><option>DOE</option></select></div>
+            </div>
+            <div class="space-y-1"><label class="lbl">Project Name / Client *</label><input id="pm-name" class="inp" placeholder="e.g. Lachau Palm Oil Mill"></div>
+            <div class="space-y-1"><label class="lbl">Description</label><textarea id="pm-desc" rows="2" class="inp" placeholder="Scope / details (optional)"></textarea></div>
+            <div class="grid grid-cols-2 gap-3">
+                <div class="space-y-1"><label class="lbl">Category</label><input id="pm-category" class="inp" placeholder="e.g. Palm Oil Mill"></div>
+                <div class="space-y-1"><label class="lbl">Target Date</label><input type="date" id="pm-target" class="inp"></div>
+            </div>
+            <div class="space-y-1"><label class="lbl">Project Template (for task generation)</label><select id="pm-template" class="inp"><option value="">None</option></select></div>
+            <div class="grid grid-cols-2 gap-3">
+                <div class="space-y-1"><label class="lbl">Main Lead *</label><select id="pm-lead" class="inp"></select></div>
+                <div class="space-y-1"><label class="lbl">Status</label><select id="pm-status" class="inp"><option>Active</option><option>On Hold</option><option>Completed</option></select></div>
+            </div>
+            <div class="space-y-1"><label class="lbl">Co-Leads (optional)</label>
+                <div id="pm-coleads" class="border border-slate-200 rounded-xl bg-slate-50 max-h-40 overflow-y-auto p-2 grid grid-cols-1 sm:grid-cols-2 gap-1"></div>
+                <p class="text-[10px] text-slate-400">Co-leads can manage the project and receive attention requests. Template tasks are assigned to the main lead.</p>
+                <p id="pm-lead-note" class="hidden text-[10px] font-bold text-amber-700">Only the project's lead, a co-lead or an admin can change who leads it.</p>
+            </div>
+        </div>
+        <div class="p-5 bg-slate-50 border-t flex gap-3 shrink-0">
+            <button onclick="closeModal('project-modal')" class="flex-1 bg-white border-2 border-slate-200 text-slate-500 font-black py-3 rounded-xl uppercase tracking-widest text-[10px]">Cancel</button>
+            <button onclick="saveProject()" class="flex-1 bg-slate-900 text-white font-black py-3 rounded-xl uppercase tracking-widest text-[10px] shadow-lg">Save Project</button>
+        </div>
+    </div>
+</div>
+
+<!-- ASK LEAD FOR ATTENTION -->
+<div id="ping-modal" class="fixed inset-0 modal-bg hidden items-center justify-center z-[110] p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+        <div class="bg-slate-900 p-5 flex justify-between items-center text-white shrink-0">
+            <div><h3 class="font-black uppercase tracking-widest text-xs">Ask the Lead for Attention</h3><p id="pg-task" class="text-[11px] text-slate-400 font-semibold mt-0.5"></p></div>
+            <button onclick="closeModal('ping-modal')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <div class="p-6 space-y-3 overflow-y-auto">
+            <input type="hidden" id="pg-id">
+            <p class="text-[12px] text-slate-500">Email goes to: <b id="pg-to" class="text-slate-800"></b></p>
+            <div class="space-y-1"><label class="lbl" for="pg-msg">Message (optional)</label><textarea id="pg-msg" rows="4" class="inp" placeholder="e.g. Drawing is ready for checking, or I'm waiting on site data."></textarea></div>
+            <p class="text-[10px] text-slate-400">The lead can reply straight to the email and it will reach you.</p>
+        </div>
+        <div class="p-5 bg-slate-50 border-t flex gap-3 shrink-0">
+            <button onclick="closeModal('ping-modal')" class="flex-1 bg-white border-2 border-slate-200 text-slate-500 font-black py-3 rounded-xl uppercase tracking-widest text-[10px]">Cancel</button>
+            <button id="pg-send" onclick="sendPing()" class="flex-1 bg-emerald-600 text-white font-black py-3 rounded-xl uppercase tracking-widest text-[10px] shadow-lg flex items-center justify-center gap-2"><i data-lucide="bell-ring" class="w-4 h-4"></i> Send</button>
+        </div>
+    </div>
+</div>
+
+<!-- TASK MODAL -->
+<div id="task-modal" class="fixed inset-0 modal-bg hidden items-center justify-center z-[110] p-4">
+    <div class="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+        <div class="bg-emerald-600 p-5 flex justify-between items-center text-white shrink-0">
+            <h3 id="tk-title" class="font-black uppercase tracking-widest text-xs">New Task</h3>
+            <button onclick="closeModal('task-modal')" class="text-emerald-100 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <div class="p-6 overflow-y-auto space-y-3">
+            <input type="hidden" id="tk-id">
+            <div class="space-y-1"><label class="lbl">Pick from Template Library (optional)</label><select id="tk-template" onchange="applyTaskTemplate()" class="inp"><option value="">— Custom task —</option></select></div>
+            <div class="space-y-1"><label class="lbl">Task Title *</label><input id="tk-title-inp" class="inp" placeholder="e.g. General Arrangement"></div>
+            <div class="grid grid-cols-2 gap-3">
+                <div class="space-y-1"><label class="lbl">Branch</label><input id="tk-branch" list="branch-list" class="inp" placeholder="e.g. Mechanical"></div>
+                <div class="space-y-1"><label class="lbl">Station</label><input id="tk-station" list="station-list" class="inp" placeholder="e.g. Sterilising Station"></div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div class="space-y-1"><label class="lbl">Deliverable Type</label><input id="tk-deliverable" class="inp" placeholder="e.g. GA / Details"></div>
+                <div class="space-y-1"><label class="lbl">Assign To (PIC) *</label><select id="tk-assignee" class="inp"></select></div>
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+                <div class="space-y-1"><label class="lbl">Due Date</label><input type="date" id="tk-due" class="inp"></div>
+                <div class="space-y-1"><label class="lbl">Priority</label><select id="tk-priority" class="inp"><option>Low</option><option selected>Medium</option><option>High</option></select></div>
+                <div class="space-y-1"><label class="lbl">Status</label><select id="tk-status" class="inp"></select></div>
+            </div>
+            <div class="space-y-1"><label class="lbl">Notes / Description</label><textarea id="tk-desc" rows="2" class="inp" placeholder="Optional"></textarea></div>
+        </div>
+        <div class="p-5 bg-slate-50 border-t flex gap-3 shrink-0">
+            <button onclick="closeModal('task-modal')" class="flex-1 bg-white border-2 border-slate-200 text-slate-500 font-black py-3 rounded-xl uppercase tracking-widest text-[10px]">Cancel</button>
+            <button onclick="saveTask()" class="flex-1 bg-emerald-600 text-white font-black py-3 rounded-xl uppercase tracking-widest text-[10px] shadow-lg">Save Task</button>
+        </div>
+    </div>
+</div>
+
+<datalist id="branch-list"></datalist>
+<datalist id="station-list"></datalist>
+<div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-5 py-3 rounded-xl text-xs font-bold shadow-2xl hidden z-[200]"></div>
+
+<script>
+    const SUPABASE_URL = 'https://oroaqmjtormublvaslpj.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_oMACTSKXQDpl54QLNe-vPg_gGeyO1KW';
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const STATUSES = ['Not Started','Assigned','In Progress','Internal Checking','Revision Required','Submitted','Under Review','Resubmission','Approved','Completed','On Hold','Not Required'];
+    const DONE = ['Approved','Completed'];
+    function statusClass(s){ return ({'Not Started':'b-open','Assigned':'b-assigned','In Progress':'b-progress','Internal Checking':'b-check','Under Review':'b-check','Revision Required':'b-rev','Resubmission':'b-rev','Submitted':'b-submit','Approved':'b-done','Completed':'b-done','On Hold':'b-hold','Not Required':'b-notreq'})[s] || 'b-open'; }
+    function paintStatusSel(el){ el.className=el.className.replace(/\bb-[a-z]+\b/g,'').trim()+' '+statusClass(el.value); el.style.borderColor=statusBorder(el.value); }
+    function statusBorder(s){ return ({'Not Started':'#3b82f6','Assigned':'#06b6d4','In Progress':'#f59e0b','Internal Checking':'#6366f1','Under Review':'#6366f1','Revision Required':'#f97316','Resubmission':'#f97316','Submitted':'#a855f7','Approved':'#22c55e','Completed':'#22c55e','On Hold':'#94a3b8','Not Required':'#cbd5e1'})[s] || '#3b82f6'; }
+
+    let me = { email:'', name:'' }, isAdmin=false;
+    let staff=[], projects=[], tasks=[], projectLogs=[];
+    let projTemplates=[], stations=[], taskTemplates=[];
+    let currentProjectId = null;
+
+    function toast(msg){ const t=document.getElementById('toast'); t.innerText=msg; t.classList.remove('hidden'); clearTimeout(window.__tt); window.__tt=setTimeout(()=>t.classList.add('hidden'),2600); }
+    async function sendMail(to, subject, html, replyTo){
+        const list=(Array.isArray(to)?to:[to]).filter(Boolean);
+        if(!list.length) return { ok:false, error:'No recipient.' };
+        try{
+            const data = await itakeSendEmail(supabaseClient, Object.assign({ to:list, subject, html }, replyTo?{reply_to:replyTo}:{}));
+            return { ok:true, id:data.id };
+        }catch(e){ console.warn('notify email failed', e); return { ok:false, error:e.message }; }
+    }
+    function taskEmailHtml(title, projLabel, branch, station, dueLabel, priority, by){
+        return `<div style="font-family:sans-serif;max-width:520px;color:#111827"><div style="background:#0f172a;padding:20px 26px;border-radius:8px 8px 0 0"><h2 style="margin:0;color:#fff;font-size:16px">SPINPRO PROJECT COORDINATION</h2><p style="margin:6px 0 0;color:#93c5fd;font-size:12px">A task has been assigned to you</p></div><div style="padding:20px 26px;border:1px solid #E5E7EB;border-top:none;border-radius:0 0 8px 8px"><p style="margin:0 0 12px;font-size:15px;font-weight:bold">${esc(title)}</p><table style="font-size:13px;border-collapse:collapse"><tr><td style="color:#6B7280;padding:2px 14px 2px 0">Project</td><td style="font-weight:bold">${esc(projLabel)}</td></tr>${branch?`<tr><td style="color:#6B7280;padding:2px 14px 2px 0">Branch</td><td>${esc(branch)}${station?' &middot; '+esc(station):''}</td></tr>`:''}${dueLabel&&dueLabel!=='—'?`<tr><td style="color:#6B7280;padding:2px 14px 2px 0">Due</td><td style="font-weight:bold">${esc(dueLabel)}</td></tr>`:''}<tr><td style="color:#6B7280;padding:2px 14px 2px 0">Priority</td><td>${esc(priority||'Medium')}</td></tr><tr><td style="color:#6B7280;padding:2px 14px 2px 0">Assigned by</td><td>${esc(by)}</td></tr></table><p style="margin:16px 0 0;color:#6B7280;font-size:12px">Open the SpinPro Portal &rarr; Project Coordination &rarr; My Tasks to view and update it.</p></div></div>`;
+    }
+    const esc = window.itakeEsc;   // config.js
+    const fmtDate = d => d ? new Date(d+'T00:00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) : '—';
+    const todayStr = () => itakeKuchingDate();
+    const dayOf = stamp => stamp ? itakeKuchingDate(new Date(stamp)) : '';   // the Malaysia date of a stored time
+    function daysUntil(d){ if(!d) return null; return Math.ceil((new Date(d+'T00:00:00') - new Date(todayStr()+'T00:00:00'))/86400000); }
+    // Preferred initials where the name alone doesn't give the right ones (keyed by email).
+    const INITIALS_FIXED={'deseada.itake@gmail.com':'DSD','tianfungwang@gmail.com':'TFW','anabella.itake@gmail.com':'ANA','eric.zk.itake@gmail.com':'ERC'};
+    function initials(name, email){
+        const key=(email || (staff.find(s=>(s.name||'').toLowerCase()===(name||'').toLowerCase())||{}).email || '').toLowerCase();
+        if(key && INITIALS_FIXED[key]) return INITIALS_FIXED[key];
+        return (name||'').split(/\s+/).filter(Boolean).slice(0,3).map(w=>w[0]).join('').toUpperCase();
+    }
+    // A project has a main lead (lead_email/lead_name) plus optional co-leads (extra_leads: [{email,name}]).
+    function projLeads(p){
+        if(!p) return [];
+        const out=[], seen=new Set();
+        const add=(email,name)=>{ const e=(email||'').toLowerCase(); if(!e||seen.has(e)) return; seen.add(e); out.push({email, name:name||(staff.find(s=>(s.email||'').toLowerCase()===e)||{}).name||email}); };
+        add(p.lead_email, p.lead_name);
+        (Array.isArray(p.extra_leads)?p.extra_leads:[]).forEach(l=>add(l&&l.email, l&&l.name));
+        return out;
+    }
+    const isLeadOf=p=>projLeads(p).some(l=>l.email.toLowerCase()===(me.email||'').toLowerCase());
+    const canManageProj=p=>isAdmin||isLeadOf(p);
+    const leadNames=p=>projLeads(p).map(l=>l.name).join(', ');
+    const leadInitials=p=>projLeads(p).map(l=>initials(l.name,l.email)).join(', ');
+    // ---------- Per-person chip colours ----------
+    // Soft tint + dark text, all WCAG AA. Current team members have hand-picked colours so no two look alike;
+    // anyone added later gets the next unused colour in palette order.
+    const CHIP_PALETTE={blue:['#dbeafe','#1e40af'],orange:['#ffedd5','#9a3412'],green:['#dcfce7','#166534'],purple:['#ede9fe','#5b21b6'],pink:['#fce7f3','#9d174d'],yellow:['#fef08a','#713f12'],cyan:['#cffafe','#155e75'],slate:['#e2e8f0','#1e293b'],red:['#fee2e2','#991b1b'],teal:['#ccfbf1','#115e59'],indigo:['#e0e7ff','#3730a3'],lime:['#ecfccb','#3f6212'],sky:['#e0f2fe','#075985'],fuchsia:['#fae8ff','#86198f'],amber:['#fef3c7','#92400e'],rose:['#ffe4e6','#9f1239']};
+    const CHIP_FIXED={
+        'hiu.fs.itake@gmail.com':'orange',      // HFS
+        'anabella.itake@gmail.com':'purple',    // ANA
+        'wong.ks.itake@gmail.com':'blue',       // WKS
+        'josephine.itake@gmail.com':'pink',     // JLL
+        'eric.zk.itake@gmail.com':'green',      // ERC
+        'deseada.itake@gmail.com':'yellow',     // DSD
+        'cornliew.itake@gmail.com':'cyan',      // CLJ
+        'tianfungwang@gmail.com':'slate'        // TFW
+    };
+    let chipColorMap=null, chipColorFor=-1;
+    const hashStr=str=>{ let x=0; for(const c of String(str)) x=(x*31+c.charCodeAt(0))>>>0; return x; };
+    function buildChipColors(){
+        chipColorMap=Object.assign({}, CHIP_FIXED);
+        const used=new Set(Object.values(CHIP_FIXED)), keys=Object.keys(CHIP_PALETTE);
+        // oldest staff first (ids are creation timestamps), so a new joiner never changes anyone else's colour
+        staff.slice().sort((a,b)=>String(a.id).localeCompare(String(b.id),undefined,{numeric:true})).forEach(st=>{
+            const key=(st.email||'').toLowerCase(); if(!key || chipColorMap[key]) return;
+            const free=keys.find(k=>!used.has(k));
+            const pick=free || keys[hashStr(key)%keys.length];
+            used.add(pick); chipColorMap[key]=pick;
+        });
+        chipColorFor=staff.length;
+    }
+    function chipStyle(email,name){
+        if(!chipColorMap || chipColorFor!==staff.length) buildChipColors();
+        const key=(email||'').toLowerCase(), keys=Object.keys(CHIP_PALETTE);
+        const c=CHIP_PALETTE[chipColorMap[key] || keys[hashStr(key||name||'')%keys.length]];
+        return `background:${c[0]};color:${c[1]};border:1px solid ${c[1]}`;
+    }
+    function personChip(email,name){
+        return `<span title="${esc(name||email||'')}" style="${chipStyle(email,name)}" class="px-1.5 py-0.5 rounded-md text-[10px] font-black leading-none inline-block">${esc(initials(name||email, email)||'?')}</span>`;
+    }
+    const isDone = t => DONE.includes(t.status);
+    const isOpen = t => !isDone(t) && t.status!=='Not Required';
+    function isOverdue(t){ return isOpen(t) && t.due_date && daysUntil(t.due_date) < 0; }
+
+    async function init(){
+        lucide.createIcons();
+        const { data:{ session } } = await supabaseClient.auth.getSession();
+        const who = await itakeWhoami(supabaseClient);
+        me.email = who.email || session?.user?.email || '';
+        isAdmin = !!who.is_admin;
+        try{
+            [staff, projTemplates, stations, taskTemplates] = await itakeLoad(supabaseClient,
+                supabaseClient.from('staff').select('id,name,email').order('name'),
+                supabaseClient.from('coord_project_templates').select('*').eq('active',true).order('id'),
+                supabaseClient.from('coord_stations').select('*').eq('active',true).order('id'),
+                supabaseClient.from('coord_task_templates').select('*').eq('active',true).order('seq'));
+        }catch(err){ showLoadError(err, init); return; }
+        const mine = staff.find(x => (x.email||'').toLowerCase() === me.email.toLowerCase());
+        me.name = mine ? mine.name : me.email.split('@')[0];
+        const av=document.getElementById('me-avatar');
+        if(av){ av.textContent=initials(me.name, me.email)||'?'; av.setAttribute('style', chipStyle(me.email, me.name)); av.title=`Signed in as ${me.name} (${me.email})`; av.setAttribute('aria-label', av.title); }
+        fillStaticSelects();
+        if(await loadData(init)) openFromLink();
+    }
+
+    // Puts "Could not load" and a Retry button in place of the lists; without an error it brings the lists back.
+    function showLoadError(error, retry){
+        document.getElementById('views').classList.toggle('hidden', !!error);
+        document.getElementById('load-error').replaceChildren();
+        if(error) itakeLoadError(['load-error'], error, retry);
+    }
+
+    // Deep link from Project Management: ?project=S093 opens that project's tasks.
+    function openFromLink(){
+        let code='';
+        try{ code=(new URLSearchParams(location.search).get('project')||'').trim(); }catch(e){}
+        if(!code) return;
+        try{ history.replaceState(null,'',location.pathname); }catch(e){}
+        const p=projects.find(x=>(x.project_id||'').toLowerCase()===code.toLowerCase());
+        if(p){ openTasks(p.id); return; }
+        showView('projects');
+        const q=document.getElementById('proj-search'); if(q){ q.value=code; renderProjects(); }
+        toast(`${code} is not in Project Coordination yet. Use Import to add it.`);
+    }
+
+    function fillStaticSelects(){
+        const staffOpts = '<option value="">Select staff...</option>' + staff.map(s=>`<option value="${esc(s.email)}">${esc((s.name||'').toUpperCase())}</option>`).join('');
+        document.getElementById('pm-lead').innerHTML = staffOpts;
+        document.getElementById('pm-coleads').innerHTML = staff.map(s=>`<label class="flex items-center gap-2 text-[11px] font-semibold text-slate-600 px-2 py-1 rounded-lg hover:bg-white cursor-pointer"><input type="checkbox" class="pm-colead" value="${esc(s.email)}"> ${esc((s.name||'').toUpperCase())}</label>`).join('');
+        document.getElementById('tk-assignee').innerHTML = '<option value="">— Unassigned (assign later) —</option>' + staff.map(s=>`<option value="${esc(s.email)}">${esc((s.name||'').toUpperCase())}</option>`).join('');
+        document.getElementById('pm-template').innerHTML = '<option value="">None</option>' + projTemplates.map(t=>`<option value="${esc(t.id)}">${esc(t.id)} — ${esc(t.name)}</option>`).join('');
+        document.getElementById('tk-status').innerHTML = STATUSES.map(s=>`<option ${s==='Not Started'?'selected':''}>${s}</option>`).join('');
+        const statusOpts = '<option value="">All Statuses</option>' + STATUSES.map(s=>`<option>${s}</option>`).join('');
+        document.getElementById('at-status').innerHTML = statusOpts;
+        document.getElementById('mt-status').innerHTML = statusOpts;
+        const tmf=document.getElementById('tm-status-filter'); if(tmf){ tmf.innerHTML = '<option value="">All Progress</option>' + STATUSES.map(s=>`<option>${s}</option>`).join(''); }
+        const branches = [...new Set(taskTemplates.map(t=>t.branch).filter(Boolean))].sort();
+        document.getElementById('branch-list').innerHTML = branches.map(b=>`<option value="${esc(b)}">`).join('');
+        document.getElementById('station-list').innerHTML = stations.map(s=>`<option value="${esc(s.name)}">`).join('');
+    }
+
+    // Loads the projects and tasks. Returns false when they could not be loaded.
+    async function loadData(retry=reload){
+        try{
+            [projects, tasks] = await itakeLoad(supabaseClient,
+                supabaseClient.from('coord_projects').select('*').is('deleted_at',null).order('project_id',{ascending:true}),
+                supabaseClient.from('coord_tasks').select('*').is('deleted_at',null).order('seq',{ascending:true,nullsFirst:false}));
+        }catch(err){ showLoadError(err, retry); return false; }
+        showLoadError(null);
+        const projOpts = '<option value="">All Projects</option>' + projects.map(p=>`<option value="${p.id}">${esc(p.project_id||'')} ${esc(p.name)}</option>`).join('');
+        document.getElementById('at-project').innerHTML = projOpts;
+        const mtp=document.getElementById('mt-project'); if(mtp){ const cur=mtp.value; mtp.innerHTML=projOpts; mtp.value=cur; }
+        const ata=document.getElementById('at-assignee'); if(ata){ const cur=ata.value; ata.innerHTML='<option value="">All PICs</option><option value="__none__">Unassigned</option>'+staff.map(s=>`<option value="${esc(s.email)}">${esc(s.name)}</option>`).join(''); ata.value=cur; }
+        renderAll();
+        return true;
+    }
+    async function reload(){ await loadData(); if(projectViewOpen()) renderProjectTasks(); }
+
+    function projTasks(pid){ return tasks.filter(t => t.project_uuid === pid); }
+    function progressOf(pid){ const ts = projTasks(pid).filter(t=>t.status!=='Not Required'); if(!ts.length) return 0; return Math.round(ts.filter(isDone).length / ts.length * 100); }
+    function renderAll(){ renderDashboard(); renderProjects(); renderMyTasks(); renderAllTasks(); }
+    function progressBar(pct){ return `<div class="flex items-center gap-2"><div class="w-16 h-1.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-emerald-500" style="width:${pct}%"></div></div><span class="text-[10px] font-black text-slate-500">${pct}%</span></div>`; }
+    function projStatusClass(s){ return ({'Active':'b-active','On Hold':'b-onhold','Completed':'b-completed'})[s] || 'b-active'; }
+
+    // ---------- Dashboard ----------
+    const isArchived=p=>!!(p&&p.archived_at);
+    // "completed" for archiving: lead marked it Completed, or every task is done (100%)
+    const isProjComplete=p=>p.status==='Completed' || (projTasks(p.id).length>0 && progressOf(p.id)===100);
+    function leadChips(p){
+        const ls=projLeads(p);
+        if(!ls.length) return '<span class="text-slate-300">—</span>';
+        return `<div class="flex flex-wrap gap-1">${ls.map(l=>personChip(l.email,l.name)).join('')}</div>`;
+    }
+    // Icon-only action in the module accent (orange). Hover shows the browser tooltip (title); aria-label names it for screen readers.
+    // Grey icon action matching the edit/delete icons. When disabled it stays visible but greyed out.
+    function iconAction(call, icon, label, aria, disabledReason){
+        if(disabledReason) return `<button type="button" disabled title="${disabledReason}" aria-label="${aria} (${disabledReason})" class="inline-flex items-center p-1 text-slate-200 cursor-not-allowed"><i data-lucide="${icon}" class="w-4 h-4"></i></button>`;
+        return `<button type="button" onclick="event.stopPropagation();${call}" title="${label}" aria-label="${aria}" class="inline-flex items-center p-1 text-slate-400 hover:text-slate-800 transition-colors"><i data-lucide="${icon}" class="w-4 h-4"></i></button>`;
+    }
+    function renderDashboard(){
+        // Active Projects: newest project ID first (numeric-aware, so S208 > S093)
+        const live = projects.filter(p=>!isArchived(p)).sort((a,b)=>(b.project_id||'').localeCompare(a.project_id||'',undefined,{numeric:true}));
+        const openT = tasks.filter(isOpen);
+        document.getElementById('s-total').innerText = projects.length;
+        document.getElementById('s-active').innerText = live.filter(p=>p.status==='Active').length;
+        document.getElementById('s-open').innerText = openT.length;
+        document.getElementById('s-overdue').innerText = tasks.filter(isOverdue).length;
+        document.getElementById('s-due7').innerText = openT.filter(t=>{const d=daysUntil(t.due_date); return d!==null && d>=0 && d<=7;}).length;
+        document.getElementById('s-done').innerText = tasks.filter(isDone).length;
+
+        document.getElementById('dash-projects').innerHTML = live.map(p=>{
+            const pt=projTasks(p.id), open=pt.filter(isOpen).length;
+            return `<tr class="hover:bg-slate-50 cursor-pointer" onclick="openTasks('${p.id}')">
+                <td class="p-3 font-black">${esc(p.project_id||'—')}</td>
+                <td class="p-3">${esc(p.name)}</td>
+                <td class="p-3 text-slate-500">${esc(p.type||'—')}</td>
+                <td class="p-3">${leadChips(p)}</td><td class="p-3 text-slate-500">${esc(fmtDate(p.target_date))}</td>
+                <td class="p-3"><span class="badge ${projStatusClass(p.status)}">${esc(p.status)}</span></td><td class="p-3">${progressBar(progressOf(p.id))}</td>
+                <td class="p-3 text-center"><span class="bg-emerald-50 text-emerald-600 px-3 py-1 rounded-lg text-[10px] font-black uppercase" title="${open} open of ${pt.length} tasks">${open}/${pt.length} ▸</span></td>
+            </tr>`;}).join('') || `<tr><td colspan="8" class="p-6 text-center text-slate-300 italic text-xs">No active projects.</td></tr>`;
+
+        const od = tasks.filter(isOverdue).sort((a,b)=>daysUntil(a.due_date)-daysUntil(b.due_date));
+        document.getElementById('dash-overdue').innerHTML = od.map(t=>taskRowCard(t,true)).join('') || `<p class="text-center text-slate-300 italic text-xs py-8">No overdue tasks. 🎉</p>`;
+
+        lucide.createIcons();
+    }
+    async function archiveProject(id){
+        const p=projects.find(x=>x.id===id); if(!p) return;
+        const { error } = await itakeSaveRow(supabaseClient.from('coord_projects').update({archived_at:new Date().toISOString(), status:'Completed'}).eq('id',id));
+        if(error){ itakeNotify('The project was not archived. '+itakeDbMessage(error)); return; }
+        await loadData(); toast(`${p.project_id||p.name} archived.`);
+    }
+    async function archiveTask(id){
+        const t=tasks.find(x=>x.id===id); if(!t) return;
+        if(!isDone(t)){ toast('Only completed tasks can be archived.'); return; }
+        const { error } = await itakeSaveRow(supabaseClient.from('coord_tasks').update({archived_at:new Date().toISOString()}).eq('id',id));
+        if(error){ itakeNotify('The task was not archived. '+itakeDbMessage(error)); return; }
+        await loadData(); if(projectViewOpen()) renderProjectTasks(); toast('Task archived. Tick "Show archived" to see it.');
+    }
+    async function unarchiveTask(id){
+        const { error } = await itakeSaveRow(supabaseClient.from('coord_tasks').update({archived_at:null}).eq('id',id));
+        if(error){ itakeNotify('The task was not unarchived. '+itakeDbMessage(error)); return; }
+        await loadData(); if(projectViewOpen()) renderProjectTasks(); toast('Task unarchived.');
+    }
+    async function unarchiveProject(id){
+        const p=projects.find(x=>x.id===id); if(!p) return;
+        const { error } = await itakeSaveRow(supabaseClient.from('coord_projects').update({archived_at:null}).eq('id',id));
+        if(error){ itakeNotify('The project was not unarchived. '+itakeDbMessage(error)); return; }
+        await loadData(); toast(`${p.project_id||p.name} moved back to Active Projects.`);
+    }
+
+    // ---------- Projects ----------
+    function renderProjects(){
+        const q = (document.getElementById('proj-search').value||'').toLowerCase();
+        const match = p => !q || (p.name||'').toLowerCase().includes(q) || (p.project_id||'').toLowerCase().includes(q) || leadNames(p).toLowerCase().includes(q);
+        // newest project ID first (numeric-aware, so S208 > S093)
+        const list = projects.filter(p => !isArchived(p) && match(p)).sort((a,b)=>(b.project_id||'').localeCompare(a.project_id||'',undefined,{numeric:true}));
+        const archivedList = projects.filter(p => isArchived(p) && match(p)).sort((a,b)=>(b.archived_at||'').localeCompare(a.archived_at||''));
+        document.getElementById('projects-body').innerHTML = list.map(p=>{
+            const canEdit = isAdmin || isLeadOf(p) || (p.created_by||'').toLowerCase()===me.email.toLowerCase();
+            return `<tr class="hover:bg-slate-50">
+                <td class="p-3 font-black cursor-pointer" onclick="openTasks('${p.id}')">${esc(p.project_id||'—')}</td>
+                <td class="p-3 whitespace-normal min-w-[190px] cursor-pointer" onclick="openTasks('${p.id}')">${esc(p.name)}${p.description?`<span class="block text-[10px] font-normal text-slate-400 truncate max-w-[260px]">${esc(p.description)}</span>`:''}</td>
+                <td class="p-3 text-slate-500">${esc(p.category||'—')}</td><td class="p-3 text-slate-500">${esc(p.type||'—')}</td>
+                <td class="p-3">${leadChips(p)}</td><td class="p-3 text-slate-500">${esc(fmtDate(p.target_date))}</td>
+                <td class="p-3">${isArchived(p)?'<span class="badge b-hold">Archived</span>':`<span class="badge ${projStatusClass(p.status)}">${esc(p.status)}</span>`}</td><td class="p-3">${progressBar(progressOf(p.id))}</td>
+                <td class="p-3 text-center"><button onclick="openTasks('${p.id}')" class="bg-emerald-50 text-emerald-600 px-3 py-1 rounded-lg text-[10px] font-black uppercase">${projTasks(p.id).length} ▸</button></td>
+                <td class="p-3 text-right">${canEdit?`<button onclick="editProject('${p.id}')" class="text-slate-400 hover:text-slate-800 p-1"><i data-lucide="edit-3" class="w-4 h-4"></i></button>`:''}${canManageProj(p)?` <button onclick="deleteProject('${p.id}')" class="text-slate-400 hover:text-red-600 p-1"><i data-lucide="trash-2" class="w-4 h-4"></i></button>`:''}${canManageProj(p) ? ' '+iconAction(`archiveProject('${p.id}')`,'archive','Archive','Archive project', isProjComplete(p)?'':'Available once the project is completed') : ''}</td>
+            </tr>`;
+        }).join('') || `<tr><td colspan="10" class="p-6 text-center text-slate-300 italic text-xs">No projects yet.</td></tr>`;
+        document.getElementById('projects-archived').innerHTML = archivedList.map(p=>{
+            const act = canManageProj(p) ? iconAction(`unarchiveProject('${p.id}')`,'archive-restore','Unarchive','Unarchive project') : '';
+            return `<tr class="hover:bg-slate-50 cursor-pointer align-middle text-slate-500" onclick="openTasks('${p.id}')">
+                <td class="p-3 font-black truncate text-slate-700">${esc(p.project_id||'—')}</td>
+                <td class="p-3 truncate" title="${esc(p.name)}">${esc(p.name)}</td>
+                <td class="p-3 truncate">${esc(p.category||'—')}</td><td class="p-3 truncate">${esc(p.type||'—')}</td>
+                <td class="p-3">${leadChips(p)}</td><td class="p-3">${esc(fmtDate(dayOf(p.archived_at)))}</td>
+                <td class="p-3">${progressBar(progressOf(p.id))}</td><td class="p-3 text-right">${act}</td>
+            </tr>`;}).join('') || `<tr><td colspan="8" class="p-6 text-center text-slate-300 italic text-xs">No archived projects. Completed projects can be archived with the archive icon in the table above.</td></tr>`;
+        lucide.createIcons();
+    }
+
+    function openProjectModal(){ document.getElementById('pm-title').innerText='New Project'; ['pm-id','pm-project-id','pm-name','pm-desc','pm-category','pm-target'].forEach(i=>document.getElementById(i).value=''); document.getElementById('pm-type').value=''; document.getElementById('pm-template').value=''; document.getElementById('pm-lead').value=''; document.querySelectorAll('.pm-colead').forEach(c=>c.checked=false); document.getElementById('pm-status').value='Active'; lockLead(false); showModal('project-modal'); }
+    function editProject(id){ const p=projects.find(x=>x.id===id); if(!p) return; document.getElementById('pm-title').innerText='Edit Project'; document.getElementById('pm-id').value=p.id; document.getElementById('pm-project-id').value=p.project_id||''; document.getElementById('pm-type').value=p.type||''; document.getElementById('pm-name').value=p.name||''; document.getElementById('pm-desc').value=p.description||''; document.getElementById('pm-category').value=p.category||''; document.getElementById('pm-target').value=p.target_date||''; document.getElementById('pm-template').value=p.template_id||''; document.getElementById('pm-lead').value=p.lead_email||''; const co=new Set((Array.isArray(p.extra_leads)?p.extra_leads:[]).map(l=>(l.email||'').toLowerCase())); document.querySelectorAll('.pm-colead').forEach(c=>c.checked=co.has(c.value.toLowerCase())); document.getElementById('pm-status').value=p.status||'Active'; lockLead(!canManageProj(p)); showModal('project-modal'); }
+    // Who leads a project is up to its lead, its co-leads and the admins (also a rule in the database). Whoever created it can edit the rest.
+    function lockLead(locked){ const lead=document.getElementById('pm-lead'); [lead,...document.querySelectorAll('.pm-colead')].forEach(e=>e.disabled=locked); lead.classList.toggle('opacity-60',locked); document.getElementById('pm-coleads').classList.toggle('opacity-60',locked); document.getElementById('pm-lead-note').classList.toggle('hidden',!locked); }
+    function saveProject(){ return itakeOnce('project-save','[onclick="saveProject()"]',storeProject); }
+    async function storeProject(){
+        const name=document.getElementById('pm-name').value.trim(), pid=document.getElementById('pm-project-id').value.trim(), id=document.getElementById('pm-id').value;
+        const saved=projects.find(x=>x.id===id), leadLocked=!!saved&&!canManageProj(saved), leadEmail=leadLocked?(saved.lead_email||''):document.getElementById('pm-lead').value;
+        if(!name||!pid){ toast('Project ID and Name are required.'); return; }
+        if(!leadEmail&&!leadLocked){ toast('Please select a Project Lead.'); return; }
+        const leadName=(staff.find(s=>s.email===leadEmail)||{}).name||(leadLocked&&saved.lead_name)||'';
+        const extraLeads=[...document.querySelectorAll('.pm-colead:checked')].map(c=>c.value).filter(e=>e.toLowerCase()!==leadEmail.toLowerCase()).map(e=>({email:e, name:(staff.find(s=>s.email===e)||{}).name||''}));
+        const payload={ project_id:pid, name, description:document.getElementById('pm-desc').value.trim(), type:document.getElementById('pm-type').value, category:document.getElementById('pm-category').value.trim(), target_date:document.getElementById('pm-target').value||null, template_id:document.getElementById('pm-template').value||null, lead_email:leadEmail, lead_name:leadName, extra_leads:extraLeads, status:document.getElementById('pm-status').value };
+        if(leadLocked) ['lead_email','lead_name','extra_leads'].forEach(k=>delete payload[k]);
+        try{
+            let gen=0;
+            // The template's tasks are added once, when the project has none yet.
+            const addTemplateTasks=async projId=>{
+                if(!payload.template_id) return 0;
+                const { count, error } = await supabaseClient.from('coord_tasks').select('id',{count:'exact',head:true}).eq('project_uuid',projId).is('deleted_at',null);
+                if(error){ itakeNotify('The template tasks were not added. '+itakeDbMessage(error)); return 0; }
+                return count ? 0 : genTasks(projId, payload.template_id, leadEmail, leadName, `${pid} ${name}`, payload.type);
+            };
+            if(id){
+                gen = await addTemplateTasks(id);   // before saving: a lead handing the project over can't add tasks to it afterwards
+                const { error } = await itakeSaveRow(supabaseClient.from('coord_projects').update(payload).eq('id',id));
+                if(error) throw error;
+            } else {
+                payload.created_by=me.email;
+                const { data:ins, error } = await supabaseClient.from('coord_projects').insert(payload).select().single();
+                if(error) throw error;
+                gen = await addTemplateTasks(ins.id);
+            }
+            closeModal('project-modal'); await loadData(); toast(gen ? `Project saved · ${gen} tasks generated & assigned to ${leadName||'lead'}.` : 'Project saved.');
+        }catch(e){ itakeNotify('The project was not saved. '+itakeDbMessage(e)); }
+    }
+    async function deleteProject(id){
+        const p=projects.find(x=>x.id===id); if(!p) return;
+        if(!(await itakeConfirm(`Move project "${p.name}" and all its tasks to Trash? You can restore it within 14 days.`, { ok: 'Move to Trash', danger: true }))) return;
+        const now=new Date().toISOString();
+        const { error } = await itakeSaveRow(supabaseClient.from('coord_projects').update({deleted_at:now}).eq('id',id));
+        if(error){ itakeNotify('The project was not deleted. '+itakeDbMessage(error)); return; }
+        const { error: taskError } = await supabaseClient.from('coord_tasks').update({deleted_at:now}).eq('project_uuid',id).is('deleted_at',null);   // a task that was already in Trash keeps its own date, so restoring the project leaves it there
+        if(taskError) itakeNotify('The project is in Trash, but its tasks are not. '+itakeDbMessage(taskError));
+        await loadData(); toast('Project moved to Trash (restorable for 14 days).');
+    }
+
+    // ---------- Import ----------
+    // SPINPRO: ITAKE tabs this list by company and filters project_logs on
+    // company_key. There is one company here and no such column, so the tabs
+    // are gone and the list is every project, narrowed only by the search box.
+    const IMP_CATS = [];
+    let impCat = '';
+    function renderImpTabs(){ document.getElementById('imp-tabs').innerHTML = IMP_CATS.map(c=>`<button onclick="setImpCat('${c}')" class="flex-1 px-3 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest whitespace-nowrap transition-all ${impCat===c?'bg-orange-500 text-white shadow':'text-slate-400 hover:text-slate-600'}">${c}</button>`).join(''); }
+    function setImpCat(c){ impCat=c; renderImpTabs(); renderImportList(); }
+    async function openImportModal(){
+        showModal('import-modal'); document.getElementById('imp-search').value=''; renderImpTabs();
+        document.getElementById('imp-list').innerHTML='<p class="text-center text-slate-300 italic text-xs py-10">Loading…</p>';
+        try{
+            if(!projectLogs.length) [projectLogs] = await itakeLoad(supabaseClient, supabaseClient.from('project_logs').select('id,project_no,client_name,description,year,status').ilike('status','ongoing').order('project_no',{ascending:false}));
+        }catch(err){ itakeLoadError(['imp-list'], err, openImportModal); return; }
+        renderImportList();
+    }
+    function renderImportList(){
+        const q=(document.getElementById('imp-search').value||'').toLowerCase();
+        const existing=new Set(projects.map(p=>(p.project_id||'').toLowerCase()));
+        const list=projectLogs.filter(pl=> (!q||(pl.project_no||'').toLowerCase().includes(q)||(pl.client_name||'').toLowerCase().includes(q)||(pl.description||'').toLowerCase().includes(q))).slice(0,200);
+        document.getElementById('imp-list').innerHTML=list.map(pl=>{
+            const already=existing.has((pl.project_no||'').toLowerCase());
+            const d=(pl.description||''); const sd=d.length>140?d.slice(0,140)+'…':d;
+            return `<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-start gap-3">
+                <div class="flex-1 min-w-0"><p class="font-black text-[12px] text-slate-800">${esc(pl.project_no||'—')} <span class="text-[9px] font-bold text-slate-400 uppercase">${esc(pl.company_key||'')} ${esc(pl.year||'')}</span></p>
+                <p class="text-[11px] font-bold text-slate-600">${esc(pl.client_name||'—')}</p><p class="text-[10px] text-slate-400 mt-0.5">${esc(sd)}</p></div>
+                ${already?`<span class="badge b-hold shrink-0 self-center">Added</span>`:`<button onclick="selectImport('${pl.id}')" class="bg-slate-900 hover:bg-black text-white px-3 py-1.5 rounded-lg text-[10px] font-black uppercase shrink-0 self-center">Import</button>`}
+            </div>`;
+        }).join('') || '<p class="text-center text-slate-300 italic text-xs py-10">No matching projects.</p>';
+        lucide.createIcons();
+    }
+    function selectImport(id){
+        const pl=projectLogs.find(x=>x.id===id); if(!pl) return;
+        closeModal('import-modal'); openProjectModal();
+        document.getElementById('pm-title').innerText='Import Project';
+        document.getElementById('pm-project-id').value=pl.project_no||''; document.getElementById('pm-name').value=pl.client_name||''; document.getElementById('pm-desc').value=pl.description||'';
+        toast('Copied from Project Mgmt — set Lead, Template & Target, then Save.');
+    }
+
+    // ---------- Project Tasks drawer ----------
+    function openTasks(pid){
+        currentProjectId=pid; const p=projects.find(x=>x.id===pid); if(!p) return;
+        document.getElementById('tm-pid').innerText=(p.project_id||'') + (p.template_id?` · ${p.template_id}`:'');
+        document.getElementById('tm-title').innerText=p.name;
+        document.getElementById('tm-sub').innerText=`Lead${projLeads(p).length>1?'s':''}: ${leadNames(p)||'—'} · Target ${fmtDate(p.target_date)} · ${progressOf(pid)}% complete`;
+        const canManage=isAdmin||isLeadOf(p);
+        document.getElementById('tm-actions').style.display = canManage ? '' : 'none';
+        const tmf=document.getElementById('tm-status-filter'); if(tmf) tmf.value='';
+        renderProjectTasks();
+        showView('project');
+        document.getElementById('view-title').innerText=p.name||'Project';
+    }
+    function projectViewOpen(){ return !document.getElementById('view-project').classList.contains('hidden'); }
+    function renderProjectTasks(){
+        const all=projTasks(currentProjectId);
+        const sf=(document.getElementById('tm-status-filter')||{}).value||'';
+        const ts = sf ? all.filter(t=>t.status===sf) : all;
+        document.getElementById('tm-count').innerText = sf ? `${ts.length} of ${all.length} · ${sf}` : `${all.length} Task${all.length!==1?'s':''} · ${all.filter(isDone).length} done`;
+        // group by branch, then station
+        const seqOf=t=>(t.seq==null||t.seq===''?1e9:Number(t.seq));
+        const minSeq=arr=>Math.min.apply(null,arr.map(seqOf));
+        const groups={};
+        ts.forEach(t=>{ const b=t.branch||'General'; const s=t.station||''; (groups[b]=groups[b]||{})[s]=(groups[b][s]||[]); groups[b][s].push(t); });
+        const branchNames=Object.keys(groups).sort((a,b)=>Math.min.apply(null,Object.values(groups[a]).map(minSeq))-Math.min.apply(null,Object.values(groups[b]).map(minSeq)));
+        document.getElementById('tm-list').innerHTML = branchNames.map(b=>{
+            const stationNames=Object.keys(groups[b]).sort((x,y)=>minSeq(groups[b][x])-minSeq(groups[b][y]));
+            const inner=stationNames.map(s=>{
+                const rows=groups[b][s].slice().sort((x,y)=>seqOf(x)-seqOf(y)).map(t=>taskRowCard(t,false)).join('');
+                return s ? `<div class="ml-1 mt-2"><p class="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-1">${esc(s)}</p>${rows}</div>` : rows;
+            }).join('');
+            return `<div><h4 class="text-[11px] font-black uppercase tracking-widest text-emerald-700 mb-2 flex items-center gap-2"><i data-lucide="git-branch" class="w-3.5 h-3.5"></i>${esc(b)}</h4><div class="space-y-2">${inner}</div></div>`;
+        }).join('') || `<p class="text-center text-slate-300 italic text-xs py-10">${sf?'No tasks with this status.':'No tasks yet. Use "Add Task" to create one.'}</p>`;
+        lucide.createIcons();
+    }
+
+    async function genTasks(projId, templateId, leadEmail, leadName, projLabel, projType){
+        // Skip any template with no task name (would violate the NOT NULL title constraint and fail the whole batch).
+        const named = taskTemplates.filter(t=>t.project_template===templateId && t.task_name && String(t.task_name).trim());
+        // Bomba projects generate the full template; other types generate the default-required set.
+        const tmpls = (projType==='Bomba') ? named : named.filter(t=>t.default_required);
+        if(!tmpls.length) return 0;
+        const rows=tmpls.map(t=>({ project_uuid:projId, title:t.task_name, branch:t.branch, station:t.station||null, deliverable_type:t.deliverable_type, est_days:t.default_est_days, required:!!t.default_required, seq:t.seq, priority:'Medium', status:'Not Started', assignee_email:leadEmail||null, assignee_name:leadName||'', assigned_by:me.email }));
+        const { error } = await supabaseClient.from('coord_tasks').insert(rows);
+        if(error){ itakeNotify('The template tasks were not added. '+itakeDbMessage(error)); return 0; }
+        if(leadEmail) sendMail(leadEmail, `${rows.length} tasks assigned to you — ${projLabel}`, `<div style="font-family:sans-serif;max-width:520px;color:#111827"><div style="background:#0f172a;padding:20px 26px;border-radius:8px 8px 0 0"><h2 style="margin:0;color:#fff;font-size:16px">SPINPRO PROJECT COORDINATION</h2><p style="margin:6px 0 0;color:#93c5fd;font-size:12px">Tasks assigned to you</p></div><div style="padding:20px 26px;border:1px solid #E5E7EB;border-top:none;border-radius:0 0 8px 8px"><p style="margin:0"><b>${rows.length}</b> task(s) have been generated and assigned to you for project <b>${esc(projLabel)}</b> as the project lead.</p><p style="margin:12px 0 0;color:#6B7280;font-size:12px">Open the SpinPro Portal &rarr; Project Coordination &rarr; My Tasks to view them. You can reassign any of them to your team.</p></div></div>`);
+        return rows.length;
+    }
+
+    // ---------- Task card ----------
+    function taskRowCard(t, showProject){
+        const p=projects.find(pp=>pp.id===t.project_uuid)||{};
+        const canManage=isAdmin||isLeadOf(p);
+        const isAssignee=(t.assignee_email||'').toLowerCase()===me.email.toLowerCase();
+        const od=isOverdue(t); const du=daysUntil(t.due_date);
+        const dueLabel=t.due_date?(od?`Overdue ${Math.abs(du)}d`:(du===0?'Due today':(du<=7?`Due in ${du}d`:fmtDate(t.due_date)))):'No due date';
+        return `<div class="bg-white rounded-xl border-2 p-3 flex flex-wrap sm:flex-nowrap items-start gap-3" style="border-color:${statusBorder(t.status)}">
+            <div class="flex-1 basis-full sm:basis-0 min-w-0">
+                <p class="font-bold text-[13px] ${isDone(t)?'text-slate-400':'text-slate-800'} ${t.status==='Not Required'?'line-through':''}">${esc(t.title)} ${t.deliverable_type?`<span class="text-[9px] font-bold text-slate-300 uppercase">${esc(t.deliverable_type)}</span>`:''}</p>
+                ${t.description?`<p class="text-[11px] text-slate-400 mt-0.5">${esc(t.description)}</p>`:''}
+                <div class="flex flex-wrap items-center gap-2 mt-2">
+                    ${showProject&&p.id?`<span class="text-[9px] font-black text-emerald-600 uppercase">${esc(p.project_id||'')}${p.name?`<span class="text-slate-600 ml-2">${esc(p.name)}</span>`:''}</span>`:''}
+                    ${t.branch?`<span class="text-[9px] font-black text-slate-400 uppercase">${esc(t.branch)}${t.station?' · '+esc(t.station):''}</span>`:''}
+                    <span class="badge p-${esc((t.priority||'medium').toLowerCase())}">${esc(t.priority)}</span>
+                    <span class="badge ${statusClass(t.status)}">${esc(t.status)}</span>
+                    <span class="text-[10px] font-bold ${od?'text-red-600':'text-slate-400'} flex items-center gap-1"><i data-lucide="calendar" class="w-3 h-3"></i>${esc(dueLabel)}</span>
+                    <span class="text-[10px] font-bold text-slate-400 flex items-center gap-1"><i data-lucide="user" class="w-3 h-3"></i>${(t.assignee_email||t.assignee_name)?personChip(t.assignee_email,t.assignee_name):'Unassigned'}</span>
+                </div>
+                ${(isAssignee||canManage)?`<div class="flex items-center gap-2 mt-2">
+                    <i data-lucide="link" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                    <input id="dl-${t.id}" type="url" value="${esc(t.drive_link||'')}" placeholder="Paste Google Drive deliverable link…" onchange="saveDriveLink('${t.id}',this.value)" class="flex-1 min-w-0 text-[11px] border border-slate-200 rounded-lg px-2 py-1 bg-slate-50 outline-none focus:border-emerald-400">
+                    ${t.drive_link?`<a href="${esc(itakeSafeUrl(t.drive_link))}" target="_blank" rel="noopener" class="text-emerald-600 hover:text-emerald-800 shrink-0" title="Open link"><i data-lucide="external-link" class="w-4 h-4"></i></a>`:''}
+                </div>`:(t.drive_link?`<div class="mt-2"><a href="${esc(itakeSafeUrl(t.drive_link))}" target="_blank" rel="noopener" class="text-[11px] font-bold text-emerald-600 hover:underline inline-flex items-center gap-1"><i data-lucide="link" class="w-3 h-3"></i>Deliverable link</a></div>`:'')}
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+                ${isAssignee?`<button onclick="openPing('${t.id}')" class="text-emerald-600 hover:opacity-70 p-1" title="${t.lead_notified_at?'Ask the lead for attention — last sent '+esc(new Date(t.lead_notified_at).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})):'Ask the lead for attention (sends them an email)'}"><i data-lucide="bell-ring" class="w-4 h-4"></i></button>`:''}
+                ${(isAssignee||canManage)?`<select onchange="paintStatusSel(this);setStatus('${t.id}',this.value)" class="status-sel text-[10px] font-bold border-2 rounded-lg px-2 py-1 outline-none max-w-[130px] ${statusClass(t.status)}" style="border-color:${statusBorder(t.status)}">${STATUSES.map(s=>`<option ${t.status===s?'selected':''}>${s}</option>`).join('')}</select>`:''}
+                ${canManage?`<button onclick="editTask('${t.id}')" class="text-slate-400 hover:text-slate-800 p-1"><i data-lucide="edit-3" class="w-4 h-4"></i></button><button onclick="deleteTask('${t.id}')" class="text-slate-400 hover:text-red-600 p-1"><i data-lucide="trash-2" class="w-4 h-4"></i></button>`:''}
+            </div>
+        </div>`;
+    }
+
+    // ---------- Task CRUD ----------
+    function fillTaskTemplateSelect(){
+        const p=projects.find(x=>x.id===currentProjectId)||{};
+        const tmpls=taskTemplates.filter(t=>!p.template_id || t.project_template===p.template_id);
+        const byBranch={}; tmpls.forEach(t=>{ (byBranch[t.branch||'General']=byBranch[t.branch||'General']||[]).push(t); });
+        let html='<option value="">— Custom task —</option>';
+        Object.keys(byBranch).sort().forEach(b=>{ html+=`<optgroup label="${esc(b)}">`+byBranch[b].map(t=>`<option value="${esc(t.id)}">${esc((t.station?t.station+' · ':'')+t.task_name)}</option>`).join('')+'</optgroup>'; });
+        document.getElementById('tk-template').innerHTML=html;
+    }
+    function applyTaskTemplate(){
+        const id=document.getElementById('tk-template').value; if(!id) return;
+        const t=taskTemplates.find(x=>x.id===id); if(!t) return;
+        document.getElementById('tk-title-inp').value=t.task_name||'';
+        document.getElementById('tk-branch').value=t.branch||'';
+        document.getElementById('tk-station').value=t.station||'';
+        document.getElementById('tk-deliverable').value=t.deliverable_type||'';
+        if(t.default_est_days && !document.getElementById('tk-due').value){ const d=new Date(); d.setDate(d.getDate()+Math.round(t.default_est_days)); document.getElementById('tk-due').value=itakeKuchingDate(d); }
+    }
+    function openTaskModal(){ document.getElementById('tk-title').innerText='New Task'; fillTaskTemplateSelect(); ['tk-id','tk-title-inp','tk-branch','tk-station','tk-deliverable','tk-desc','tk-due'].forEach(i=>document.getElementById(i).value=''); document.getElementById('tk-template').value=''; document.getElementById('tk-assignee').value=''; document.getElementById('tk-priority').value='Medium'; document.getElementById('tk-status').value='Not Started'; showModal('task-modal'); }
+    function editTask(id){ const t=tasks.find(x=>x.id===id); if(!t) return; currentProjectId=t.project_uuid; document.getElementById('tk-title').innerText='Edit Task'; fillTaskTemplateSelect(); document.getElementById('tk-template').value=''; document.getElementById('tk-id').value=t.id; document.getElementById('tk-title-inp').value=t.title||''; document.getElementById('tk-branch').value=t.branch||''; document.getElementById('tk-station').value=t.station||''; document.getElementById('tk-deliverable').value=t.deliverable_type||''; document.getElementById('tk-desc').value=t.description||''; document.getElementById('tk-assignee').value=t.assignee_email||''; document.getElementById('tk-due').value=t.due_date||''; document.getElementById('tk-priority').value=t.priority||'Medium'; document.getElementById('tk-status').value=t.status||'Not Started'; taskOpened={ row:t, form:taskForm() }; showModal('task-modal'); }
+    function saveTask(){ return itakeOnce('task-save','[onclick="saveTask()"]',storeTask); }
+    // What the task form says now.
+    function taskForm(){
+        const val=i=>document.getElementById(i).value.trim();
+        return { title:val('tk-title-inp'), description:val('tk-desc'), branch:val('tk-branch')||null, station:val('tk-station')||null, deliverable_type:val('tk-deliverable')||null, assignee_email:val('tk-assignee')||null, priority:val('tk-priority'), status:val('tk-status'), due_date:val('tk-due')||null };
+    }
+    let taskOpened=null;   // the saved task, and what the form said when it opened
+    async function storeTask(){
+        const form=taskForm(), { title, status }=form, assignee=form.assignee_email||'';
+        if(!title){ toast('Task title is required.'); return; }
+        if(!currentProjectId){ toast('No project selected.'); return; }
+        const id=document.getElementById('tk-id').value;
+        const prevAssignee = id ? (taskOpened.row.assignee_email||'') : '';
+        // An edit sends only what this person changed, so it can't undo what someone else saved meanwhile.
+        const payload = id ? Object.fromEntries(Object.entries(form).filter(([k,v])=>v!==taskOpened.form[k])) : { project_uuid:currentProjectId, ...form, assigned_by:me.email };
+        if(!Object.keys(payload).length){ closeModal('task-modal'); toast('Nothing was changed.'); return; }
+        if('assignee_email' in payload) payload.assignee_name=(staff.find(s=>s.email===assignee)||{}).name||'';
+        if('status' in payload) payload.completed_at=DONE.includes(status)?new Date().toISOString():null;
+        try{
+            let query = id ? supabaseClient.from('coord_tasks').update(payload).eq('id',id) : supabaseClient.from('coord_tasks').insert(payload);
+            if(id && 'status' in payload) query = taskOpened.row.status ? query.eq('status',taskOpened.row.status) : query.is('status',null);   // only from the status this person saw
+            const res = await itakeSaveRow(query);
+            if(res.error && id && res.error.code==='PGRST116' && await statusMovedOn(id)) return;
+            if(res.error) throw res.error;
+            if(assignee && assignee.toLowerCase() !== prevAssignee.toLowerCase() && !DONE.includes(status)){
+                const p=projects.find(x=>x.id===currentProjectId)||{};
+                sendMail(assignee, `New task assigned: ${title}`, taskEmailHtml(title, `${p.project_id||''} ${p.name||''}`.trim(), form.branch, form.station, fmtDate(form.due_date), form.priority, me.name));
+            }
+            closeModal('task-modal'); await loadData(); if(projectViewOpen()) renderProjectTasks(); toast('Task saved.');
+        }catch(e){ itakeNotify('The task was not saved. '+itakeDbMessage(e)); }
+    }
+    // Someone else changed the status while the form was open: say so and keep the form. Saving again then replaces it on purpose.
+    async function statusMovedOn(id){
+        await loadData(); if(projectViewOpen()) renderProjectTasks();
+        const now=tasks.find(x=>x.id===id);
+        if(!now || now.status===taskOpened.row.status) return false;
+        taskOpened.row=now; taskOpened.form.status=now.status;
+        itakeNotify(`Nothing was saved yet. Someone else changed the status of this task to "${now.status}" in the meantime. Check the status here, then press Save again.`);
+        return true;
+    }
+    async function deleteTask(id){
+        if(!(await itakeConfirm('Move this task to Trash? You can restore it within 14 days.', { ok: 'Move to Trash', danger: true }))) return;
+        const { error } = await itakeSaveRow(supabaseClient.from('coord_tasks').update({deleted_at:new Date().toISOString()}).eq('id',id));
+        if(error){ itakeNotify('The task was not deleted. '+itakeDbMessage(error)); return; }
+        await loadData(); if(projectViewOpen()) renderProjectTasks(); toast('Task moved to Trash (restorable for 14 days).');
+    }
+    async function saveDriveLink(id,url){
+        const link=(url||'').trim();
+        try{ const { error } = await itakeSaveRow(supabaseClient.from('coord_tasks').update({drive_link:link||null}).eq('id',id)); if(error) throw error; const t=tasks.find(x=>x.id===id); if(t) t.drive_link=link||null; renderMyTasks(); if(projectViewOpen()) renderProjectTasks(); toast(link?'Deliverable link saved.':'Link cleared.'); }
+        catch(e){ itakeNotify('The link was not saved. '+itakeDbMessage(e)); renderMyTasks(); if(projectViewOpen()) renderProjectTasks(); }   // the box shows the saved link again
+    }
+    async function setStatus(id,status){
+        const t=tasks.find(x=>x.id===id)||{};
+        const inp=document.getElementById('dl-'+id);
+        const link=((inp?inp.value:t.drive_link)||'').trim();
+        if(status==='Completed' && !link){
+            toast('Please paste the Google Drive deliverable link before marking this task Completed.');
+            renderMyTasks(); if(projectViewOpen()) renderProjectTasks();
+            return;
+        }
+        const patch={status, completed_at: DONE.includes(status)?new Date().toISOString():null};
+        if(link) patch.drive_link=link;
+        const { error } = await itakeSaveRow(supabaseClient.from('coord_tasks').update(patch).eq('id',id));
+        if(error) itakeNotify('The status was not saved. '+itakeDbMessage(error));
+        await loadData(); renderMyTasks(); if(projectViewOpen()) renderProjectTasks();
+    }
+    // ---------- Ask the lead(s) for attention (assignee -> all leads, always available) ----------
+    function pingRecipients(p){ return projLeads(p).filter(l=>l.email.toLowerCase()!==(me.email||'').toLowerCase()); }
+    function openPing(id){
+        const t=tasks.find(x=>x.id===id); if(!t) return;
+        const p=projects.find(x=>x.id===t.project_uuid)||{};
+        const rc=pingRecipients(p);
+        if(!rc.length){ toast(projLeads(p).length?'You are the only lead on this project.':'This project has no lead set.'); return; }
+        document.getElementById('pg-id').value=id;
+        document.getElementById('pg-task').innerText=`${p.project_id||''} · ${t.title||''}`;
+        document.getElementById('pg-to').innerText=rc.map(l=>l.name).join(', ');
+        document.getElementById('pg-msg').value='';
+        showModal('ping-modal');
+    }
+    async function sendPing(){
+        const id=document.getElementById('pg-id').value;
+        const t=tasks.find(x=>x.id===id); if(!t) return;
+        const p=projects.find(x=>x.id===t.project_uuid)||{};
+        const rc=pingRecipients(p); if(!rc.length) return;
+        const msg=document.getElementById('pg-msg').value.trim();
+        const btn=document.getElementById('pg-send'); btn.disabled=true;
+        const projLabel=`${p.project_id||''} ${p.name||''}`.trim();
+        const who=esc(me.name||t.assignee_name||me.email);
+        const row=(k,v)=>`<tr><td style="color:#6B7280;padding:3px 14px 3px 0;vertical-align:top">${k}</td><td style="font-weight:bold">${v}</td></tr>`;
+        const html=`<div style="font-family:sans-serif;max-width:540px;color:#111827"><div style="background:#ea580c;padding:20px 26px;border-radius:8px 8px 0 0"><h2 style="margin:0;color:#fff;font-size:16px">SPINPRO PROJECT COORDINATION</h2><p style="margin:6px 0 0;color:#ffedd5;font-size:12px">${who} is asking for your attention</p></div><div style="padding:20px 26px;border:1px solid #E5E7EB;border-top:none;border-radius:0 0 8px 8px">${msg?`<p style="margin:0 0 14px;padding:12px 14px;background:#fff7ed;border-left:3px solid #ea580c;border-radius:6px;white-space:pre-wrap">${esc(msg)}</p>`:''}<p style="margin:0 0 12px;font-size:15px;font-weight:bold">${esc(t.title)}</p><table style="font-size:13px;border-collapse:collapse">${row('Project',esc(projLabel))}${t.branch?row('Branch',esc(t.branch)+(t.station?' &middot; '+esc(t.station):'')):''}${row('Status',esc(t.status||''))}${t.due_date?row('Due',esc(fmtDate(t.due_date))):''}${row('From',who)}${t.drive_link?row('Deliverable',`<a href="${esc(itakeSafeUrl(t.drive_link))}" style="color:#ea580c">Open Google Drive link</a>`):''}</table><p style="margin:16px 0 0;color:#6B7280;font-size:12px">Reply to this email to answer ${who} directly, or open SpinPro Portal &rarr; Project Coordination.</p></div></div>`;
+        const res=await sendMail(rc.map(l=>l.email), `Attention needed: ${t.title} (${p.project_id||''})`, html, me.email);
+        btn.disabled=false;
+        if(!res.ok){ toast('Email not sent: '+(res.error||'unknown error')); return; }
+        try{ await supabaseClient.from('coord_tasks').update({lead_notified_at:new Date().toISOString()}).eq('id',id); }catch(e){}
+        closeModal('ping-modal');
+        await loadData(); if(projectViewOpen()) renderProjectTasks();
+        toast(`Sent to ${rc.map(l=>l.name).join(', ')}.`);
+    }
+
+    // ---------- My Tasks ----------
+    function renderMyTasks(){
+        const pj=(document.getElementById('mt-project')||{}).value||'', st=(document.getElementById('mt-status')||{}).value||'';
+        const mine=tasks.filter(t=>!t.archived_at && (t.assignee_email||'').toLowerCase()===me.email.toLowerCase() && (!pj||t.project_uuid===pj) && (!st||t.status===st));
+        const order={'In Progress':0,'Revision Required':1,'Assigned':2,'Not Started':3,'Internal Checking':4,'Submitted':5,'Under Review':6,'Resubmission':7,'On Hold':8,'Completed':9,'Approved':10,'Not Required':11};
+        mine.sort((a,b)=>(order[a.status]-order[b.status])||((daysUntil(a.due_date)??1e9)-(daysUntil(b.due_date)??1e9)));
+        document.getElementById('mytasks-list').innerHTML=mine.map(t=>taskRowCard(t,true)).join('') || `<div class="bg-white rounded-2xl border p-10 text-center text-slate-300 italic text-xs">No tasks assigned to you.</div>`;
+        lucide.createIcons();
+    }
+
+    // ---------- Trash (14-day recovery; DB cron hard-deletes after 14 days) ----------
+    const TRASH_DAYS=14;
+    let trashProjects=[], trashTasks=[];
+    const daysLeft=d=>Math.max(0, TRASH_DAYS-Math.floor((Date.now()-new Date(d).getTime())/86400000));
+    async function loadTrash(){
+        const since=new Date(Date.now()-TRASH_DAYS*86400000).toISOString();
+        try{
+            [trashProjects, trashTasks] = await itakeLoad(supabaseClient,
+                supabaseClient.from('coord_projects').select('*').not('deleted_at','is',null).gte('deleted_at',since).order('deleted_at',{ascending:false}),
+                supabaseClient.from('coord_tasks').select('*').not('deleted_at','is',null).gte('deleted_at',since).order('deleted_at',{ascending:false}));
+        }catch(err){ itakeLoadError(['trash-projects','trash-tasks'], err, loadTrash); return; }
+        renderTrash();
+    }
+    function trashRow(title, sub, deletedAt, actions){
+        const left=daysLeft(deletedAt);
+        return `<div class="bg-white rounded-xl border border-slate-200 p-3 flex items-center gap-3">
+            <div class="flex-1 min-w-0"><p class="font-bold text-[13px] text-slate-700 truncate">${title}</p><p class="text-[11px] text-slate-400 truncate">${sub}</p></div>
+            <span class="text-[10px] font-black uppercase tracking-widest ${left<=3?'text-red-500':'text-slate-400'} whitespace-nowrap">${left} day${left!==1?'s':''} left</span>
+            <div class="flex items-center gap-1 shrink-0">${actions}</div>
+        </div>`;
+    }
+    function renderTrash(){
+        const pmap={}; projects.concat(trashProjects).forEach(p=>pmap[p.id]=p);
+        document.getElementById('trash-projects').innerHTML = trashProjects.map(p=>{
+            const n=trashTasks.filter(t=>t.project_uuid===p.id && t.deleted_at===p.deleted_at).length;
+            const act = canManageProj(p) ? iconAction(`restoreProject('${p.id}')`,'rotate-ccw','Restore','Restore project')+`<button onclick="purgeCoordProject('${p.id}')" class="text-slate-400 hover:text-red-600 p-1" title="Delete forever"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : '';
+            return trashRow(`${esc(p.project_id||'')} ${esc(p.name||'')}`, `Deleted ${fmtDate(dayOf(p.deleted_at))} · ${n} task${n!==1?'s':''} · Lead ${esc(leadNames(p)||'—')}`, p.deleted_at, act);
+        }).join('') || `<p class="text-center text-slate-300 italic text-xs py-6">No deleted projects.</p>`;
+        // tasks deleted along with a trashed project are restored with that project, so list only individually deleted ones
+        const solo=trashTasks.filter(t=>{ const p=pmap[t.project_uuid]; return !(p && p.deleted_at && p.deleted_at===t.deleted_at); });
+        document.getElementById('trash-tasks').innerHTML = solo.map(t=>{
+            const p=pmap[t.project_uuid]||{};
+            const act = canManageProj(p) ? iconAction(`restoreTask('${t.id}')`,'rotate-ccw','Restore','Restore task')+`<button onclick="purgeCoordTask('${t.id}')" class="text-slate-400 hover:text-red-600 p-1" title="Delete forever"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : '';
+            return trashRow(esc(t.title||''), `${esc(p.project_id||'')} · ${esc(t.branch||'')}${t.station?' · '+esc(t.station):''} · Deleted ${fmtDate(dayOf(t.deleted_at))}`, t.deleted_at, act);
+        }).join('') || `<p class="text-center text-slate-300 italic text-xs py-6">No deleted tasks.</p>`;
+        lucide.createIcons();
+    }
+    async function restoreProject(id){
+        const p=trashProjects.find(x=>x.id===id); if(!p) return;
+        const { error } = await itakeSaveRow(supabaseClient.from('coord_projects').update({deleted_at:null}).eq('id',id));
+        if(error){ itakeNotify('The project was not restored. '+itakeDbMessage(error)); return; }
+        // bring back the tasks that were deleted together with the project
+        const { error: taskError } = await supabaseClient.from('coord_tasks').update({deleted_at:null}).eq('project_uuid',id).eq('deleted_at',p.deleted_at);
+        if(taskError) itakeNotify('The project is restored, but its tasks are still in Trash. '+itakeDbMessage(taskError));
+        await loadData(); await loadTrash(); toast(`Project "${p.name}" restored.`);
+    }
+    async function restoreTask(id){
+        const t=trashTasks.find(x=>x.id===id); if(!t) return;
+        if(!projects.find(p=>p.id===t.project_uuid)){ toast('Its project is in the trash — restore the project first.'); return; }
+        const { error } = await itakeSaveRow(supabaseClient.from('coord_tasks').update({deleted_at:null}).eq('id',id));
+        if(error){ itakeNotify('The task was not restored. '+itakeDbMessage(error)); return; }
+        await loadData(); await loadTrash(); toast('Task restored.');
+    }
+    async function purgeCoordProject(id){
+        const p=trashProjects.find(x=>x.id===id); if(!p) return;
+        if(!(await itakeConfirm(`Permanently delete "${p.name}" and its tasks? This cannot be undone.`, { ok: 'Delete', danger: true }))) return;
+        await supabaseClient.from('coord_tasks').delete().eq('project_uuid',id);
+        const { error } = await itakeSaveRow(supabaseClient.from('coord_projects').delete().eq('id',id));
+        if(error){ itakeNotify('The project was not deleted. '+itakeDbMessage(error)); return; }
+        await loadTrash(); toast('Project permanently deleted.');
+    }
+    async function purgeCoordTask(id){
+        if(!(await itakeConfirm('Permanently delete this task? This cannot be undone.', { ok: 'Delete', danger: true }))) return;
+        const { error } = await itakeSaveRow(supabaseClient.from('coord_tasks').delete().eq('id',id));
+        if(error){ itakeNotify('The task was not deleted. '+itakeDbMessage(error)); return; }
+        await loadTrash(); toast('Task permanently deleted.');
+    }
+
+    // ---------- CSV Export ----------
+    function csvCell(v){ const s=(v==null?'':String(v)); return '"'+s.replace(/"/g,'""')+'"'; }
+    function downloadCSV(filename, headers, rows){
+        const lines=[headers.map(csvCell).join(',')].concat(rows.map(r=>r.map(csvCell).join(',')));
+        const blob=new Blob(['﻿'+lines.join('\r\n')], {type:'text/csv;charset=utf-8;'});
+        const url=URL.createObjectURL(blob); const a=document.createElement('a');
+        a.href=url; a.download=filename; document.body.appendChild(a); a.click();
+        setTimeout(()=>{ try{document.body.removeChild(a);}catch(e){} URL.revokeObjectURL(url); }, 500);
+    }
+    const dstamp=()=>itakeKuchingDate();
+    function exportTasksCSV(){
+        if(!tasks.length){ toast('No tasks to export.'); return; }
+        const headers=['Project ID','Project Name','Project Type','Template','Project Leads','Seq','Task Title','Description','Branch','Station','Deliverable','Priority','Status','PIC Name','PIC Email','Assigned By','Due Date','Completed At','Drive Link','Last Attention Request','Created At'];
+        const sorted=tasks.slice().sort((a,b)=>{ const pa=(projects.find(p=>p.id===a.project_uuid)||{}).project_id||'', pb=(projects.find(p=>p.id===b.project_uuid)||{}).project_id||''; return pa===pb ? (Number(a.seq==null?1e9:a.seq)-Number(b.seq==null?1e9:b.seq)) : (pa<pb?-1:1); });
+        const rows=sorted.map(t=>{ const p=projects.find(x=>x.id===t.project_uuid)||{}; return [p.project_id||'', p.name||'', p.type||'', p.template_id||'', leadNames(p), t.seq==null?'':t.seq, t.title||'', t.description||'', t.branch||'', t.station||'', t.deliverable_type||'', t.priority||'', t.status||'', t.assignee_name||'', t.assignee_email||'', t.assigned_by||'', t.due_date||'', t.completed_at||'', t.drive_link||'', t.lead_notified_at||'', t.created_at||'']; });
+        downloadCSV(`SpinPro_Coordination_Tasks_${dstamp()}.csv`, headers, rows);
+        toast(`Exported ${rows.length} task(s) to CSV.`);
+    }
+    function exportProjectsCSV(){
+        if(!projects.length){ toast('No projects to export.'); return; }
+        const headers=['Project ID','Project Name','Type','Template','Category','Leads','Lead Emails','Status','Target Date','Total Tasks','Done','Progress %','Archived','Created At'];
+        const rows=projects.slice().sort((a,b)=>((a.project_id||'')<(b.project_id||'')?-1:1)).map(p=>{ const pt=tasks.filter(t=>t.project_uuid===p.id); return [p.project_id||'', p.name||'', p.type||'', p.template_id||'', p.category||'', leadNames(p), projLeads(p).map(l=>l.email).join('; '), p.status||'', p.target_date||'', pt.length, pt.filter(isDone).length, progressOf(p.id), dayOf(p.archived_at), p.created_at||'']; });
+        downloadCSV(`SpinPro_Coordination_Projects_${dstamp()}.csv`, headers, rows);
+        toast(`Exported ${rows.length} project(s) to CSV.`);
+    }
+
+    // ---------- All Tasks ----------
+    function renderAllTasks(){
+        const st=document.getElementById('at-status').value, pj=document.getElementById('at-project').value, as=(document.getElementById('at-assignee')||{}).value||'', q=(document.getElementById('at-search').value||'').toLowerCase();
+        const showArch=!!(document.getElementById('at-archived')||{}).checked;
+        const list=tasks.filter(t=>(showArch || !t.archived_at)&&(!st||t.status===st)&&(!pj||t.project_uuid===pj)&&(!as||(as==='__none__'?!t.assignee_email:((t.assignee_email||'').toLowerCase()===as.toLowerCase())))&&(!q||(t.title||'').toLowerCase().includes(q)||(t.assignee_name||'').toLowerCase().includes(q)||(t.branch||'').toLowerCase().includes(q)));
+        document.getElementById('alltasks-body').innerHTML=list.map(t=>{
+            const p=projects.find(pp=>pp.id===t.project_uuid)||{}; const od=isOverdue(t);
+            const canManage=isAdmin||isLeadOf(p); const isAssignee=(t.assignee_email||'').toLowerCase()===me.email.toLowerCase();
+            return `<tr class="hover:bg-slate-50 ${t.archived_at?'opacity-60':''}">
+                <td class="p-3 whitespace-normal min-w-[170px] ${isDone(t)?'text-slate-400':''}">${esc(t.title)}${t.archived_at?' <span class="badge b-hold ml-1">Archived</span>':''}</td>
+                <td class="p-3 text-slate-500 text-[11px]">${esc(t.branch||'—')}${t.station?'<br><span class="text-slate-400">'+esc(t.station)+'</span>':''}</td>
+                <td class="p-3 whitespace-normal min-w-[170px] text-slate-500">${esc(p.project_id||'')} ${esc(p.name||'—')}</td>
+                <td class="p-3">${(t.assignee_email||t.assignee_name)?personChip(t.assignee_email,t.assignee_name):'<span class="text-slate-300">—</span>'}</td>
+                <td class="p-3 ${od?'text-red-600 font-bold':'text-slate-500'}">${esc(fmtDate(t.due_date))}</td>
+                <td class="p-3">${(isAssignee||canManage)?`<select onchange="paintStatusSel(this);setStatus('${t.id}',this.value)" class="status-sel text-[10px] font-bold border-2 rounded-lg px-2 py-1 outline-none max-w-[130px] ${statusClass(t.status)}" style="border-color:${statusBorder(t.status)}">${STATUSES.map(s=>`<option ${t.status===s?'selected':''}>${s}</option>`).join('')}</select>`:`<span class="badge ${statusClass(t.status)}">${esc(t.status)}</span>`}</td>
+                <td class="p-3 text-right whitespace-nowrap">${canManage?`<button onclick="editTask('${t.id}')" class="text-slate-400 hover:text-slate-800 p-1"><i data-lucide="edit-3" class="w-4 h-4"></i></button><button onclick="deleteTask('${t.id}')" class="text-slate-400 hover:text-red-600 p-1"><i data-lucide="trash-2" class="w-4 h-4"></i></button>${t.archived_at ? iconAction(`unarchiveTask('${t.id}')`,'archive-restore','Unarchive','Unarchive task') : iconAction(`archiveTask('${t.id}')`,'archive','Archive','Archive task', isDone(t)?'':'Available once the task is completed')}`:''}</td>
+            </tr>`;
+        }).join('') || `<tr><td colspan="7" class="p-6 text-center text-slate-300 italic text-xs">No tasks.</td></tr>`;
+        lucide.createIcons();
+    }
+
+    // ---------- helpers ----------
+    function showView(v){ if(v==='trash') loadTrash(); ['dashboard','projects','mytasks','alltasks','trash','project'].forEach(x=>{ const el=document.getElementById('view-'+x); if(el) el.classList.toggle('hidden', x!==v); const nav=document.getElementById('nav-'+x); if(nav) nav.classList.toggle('active', x===v); }); document.getElementById('view-title').innerText={dashboard:'Dashboard',projects:'Projects',mytasks:'My Tasks',alltasks:'All Tasks',trash:'Trash',project:'Project'}[v]||''; window.scrollTo(0,0); }
+    function showModal(id){ const m=document.getElementById(id); m.classList.remove('hidden'); m.classList.add('flex'); lucide.createIcons(); }
+    function closeModal(id){ const m=document.getElementById(id); m.classList.add('hidden'); m.classList.remove('flex'); }
+
+    // ---------- Live clock (Malaysia time, ticks every second) ----------
+    (function(){
+        const tz='Asia/Kuala_Lumpur';
+        const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        const pF=new Intl.DateTimeFormat('en-GB',{timeZone:tz,weekday:'short',day:'2-digit',month:'numeric',year:'numeric'});
+        const dF={format:n=>{ const p={}; pF.formatToParts(n).forEach(x=>p[x.type]=x.value); return `${p.weekday}, ${p.day} ${MON[+p.month-1]} ${p.year}`; }};
+        const tF=new Intl.DateTimeFormat('en-GB',{timeZone:tz,hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+        function tick(){
+            const n=new Date(), d=document.getElementById('clock-date'), t=document.getElementById('clock-time');
+            if(d) d.textContent=dF.format(n);
+            if(t) t.textContent=tF.format(n);
+        }
+        tick();
+        // start on the next whole second so the display steps in time with the real clock
+        setTimeout(()=>{ tick(); setInterval(tick,1000); }, 1000-(Date.now()%1000));
+    })();
+    window.onload = init;
+</script>
+<!-- Delete and purge buttons here are drawn per row: only admins and that project's leads/co-leads (canManageProj) get them. -->
+</body>
+</html>

@@ -172,6 +172,84 @@ CREATE TABLE IF NOT EXISTS project_costs (
   date         DATE DEFAULT CURRENT_DATE
 );
 
+-- Project coordination (coordination/). Five tables, columns taken from
+-- ITAKE's live database. The three *_templates / stations tables are reference
+-- lists an admin curates; coord_projects and coord_tasks are the working data.
+CREATE TABLE IF NOT EXISTS coord_project_templates (
+  id         TEXT PRIMARY KEY,
+  name       TEXT,
+  category   TEXT,
+  applicable TEXT,
+  active     BOOLEAN DEFAULT TRUE
+);
+
+CREATE TABLE IF NOT EXISTS coord_stations (
+  id              TEXT PRIMARY KEY,
+  name            TEXT,
+  category        TEXT,
+  default_new     BOOLEAN,
+  default_upgrade BOOLEAN,
+  active          BOOLEAN DEFAULT TRUE
+);
+
+CREATE TABLE IF NOT EXISTS coord_task_templates (
+  id               TEXT PRIMARY KEY,
+  project_template TEXT,
+  branch           TEXT,
+  station          TEXT,
+  task_name        TEXT,
+  deliverable_type TEXT,
+  default_required BOOLEAN DEFAULT TRUE,
+  default_est_days NUMERIC,
+  seq              NUMERIC,
+  notes            TEXT,
+  active           BOOLEAN DEFAULT TRUE
+);
+
+CREATE TABLE IF NOT EXISTS coord_projects (
+  id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  project_id  TEXT,
+  name        TEXT NOT NULL,
+  category    TEXT,
+  type        TEXT,
+  description TEXT,
+  template_id TEXT,
+  lead_email  TEXT,
+  lead_name   TEXT,
+  extra_leads JSONB NOT NULL DEFAULT '[]'::jsonb,
+  target_date DATE,
+  status      TEXT NOT NULL DEFAULT 'Active',
+  created_by  TEXT,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  archived_at TIMESTAMPTZ,
+  deleted_at  TIMESTAMPTZ
+);
+
+CREATE TABLE IF NOT EXISTS coord_tasks (
+  id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  project_uuid     UUID REFERENCES coord_projects(id) ON DELETE CASCADE,
+  title            TEXT NOT NULL,
+  description      TEXT,
+  branch           TEXT,
+  station          TEXT,
+  deliverable_type TEXT,
+  assignee_email   TEXT,
+  assignee_name    TEXT,
+  assigned_by      TEXT,
+  priority         TEXT NOT NULL DEFAULT 'Medium',
+  status           TEXT NOT NULL DEFAULT 'Open',
+  required         BOOLEAN DEFAULT TRUE,
+  est_days         NUMERIC,
+  seq              NUMERIC,
+  due_date         DATE,
+  drive_link       TEXT,
+  lead_notified_at TIMESTAMPTZ,
+  completed_at     TIMESTAMPTZ,
+  archived_at      TIMESTAMPTZ,
+  deleted_at       TIMESTAMPTZ,
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 -- Key/value config. Also the target of the portal keep-alive ping.
 CREATE TABLE IF NOT EXISTS settings (
   key   TEXT PRIMARY KEY,
@@ -205,6 +283,10 @@ CREATE INDEX IF NOT EXISTS idx_proj_year     ON project_logs(year);
 CREATE INDEX IF NOT EXISTS idx_cust_company ON customers(company_name);
 CREATE INDEX IF NOT EXISTS idx_veh_plate    ON vehicles(plate_number);
 CREATE INDEX IF NOT EXISTS idx_pc_project  ON project_costs(project_no);
+CREATE INDEX IF NOT EXISTS idx_ct_project  ON coord_tasks(project_uuid);
+CREATE INDEX IF NOT EXISTS idx_ct_assignee ON coord_tasks(assignee_email);
+CREATE INDEX IF NOT EXISTS idx_ct_status   ON coord_tasks(status);
+CREATE INDEX IF NOT EXISTS idx_cp_status   ON coord_projects(status);
 
 -- ---------- 3. Helpers -------------------------------------
 
@@ -228,6 +310,11 @@ ALTER TABLE project_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE customers    ENABLE ROW LEVEL SECURITY;
 ALTER TABLE vehicles     ENABLE ROW LEVEL SECURITY;
 ALTER TABLE project_costs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE coord_projects          ENABLE ROW LEVEL SECURITY;
+ALTER TABLE coord_tasks             ENABLE ROW LEVEL SECURITY;
+ALTER TABLE coord_stations          ENABLE ROW LEVEL SECURITY;
+ALTER TABLE coord_project_templates ENABLE ROW LEVEL SECURITY;
+ALTER TABLE coord_task_templates    ENABLE ROW LEVEL SECURITY;
 ALTER TABLE po_logs      ENABLE ROW LEVEL SECURITY;
 ALTER TABLE cash_claims  ENABLE ROW LEVEL SECURITY;
 ALTER TABLE staff_claims ENABLE ROW LEVEL SECURITY;
@@ -289,6 +376,46 @@ DROP POLICY IF EXISTS pc_read  ON project_costs;
 DROP POLICY IF EXISTS pc_write ON project_costs;
 CREATE POLICY pc_read  ON project_costs FOR SELECT TO authenticated USING (true);
 CREATE POLICY pc_write ON project_costs FOR ALL
+  USING (is_portal_admin()) WITH CHECK (is_portal_admin());
+
+-- Coordination. Projects and tasks are shared work, so any signed-in user may
+-- read them and update them -- people tick off their own tasks -- while
+-- creating and deleting stays with admins. The three reference lists are
+-- admin-curated, so they read like staff does.
+DROP POLICY IF EXISTS cp_read   ON coord_projects;
+DROP POLICY IF EXISTS cp_write  ON coord_projects;
+CREATE POLICY cp_read  ON coord_projects FOR SELECT TO authenticated USING (true);
+CREATE POLICY cp_write ON coord_projects FOR ALL
+  USING (is_portal_admin()) WITH CHECK (is_portal_admin());
+
+DROP POLICY IF EXISTS ct_read   ON coord_tasks;
+DROP POLICY IF EXISTS ct_insert ON coord_tasks;
+DROP POLICY IF EXISTS ct_update ON coord_tasks;
+DROP POLICY IF EXISTS ct_delete ON coord_tasks;
+CREATE POLICY ct_read   ON coord_tasks FOR SELECT TO authenticated USING (true);
+CREATE POLICY ct_insert ON coord_tasks FOR INSERT TO authenticated
+  WITH CHECK (is_portal_admin());
+CREATE POLICY ct_update ON coord_tasks FOR UPDATE TO authenticated
+  USING (true) WITH CHECK (true);
+CREATE POLICY ct_delete ON coord_tasks FOR DELETE TO authenticated
+  USING (is_portal_admin());
+
+DROP POLICY IF EXISTS cs_read  ON coord_stations;
+DROP POLICY IF EXISTS cs_write ON coord_stations;
+CREATE POLICY cs_read  ON coord_stations FOR SELECT TO authenticated USING (true);
+CREATE POLICY cs_write ON coord_stations FOR ALL
+  USING (is_portal_admin()) WITH CHECK (is_portal_admin());
+
+DROP POLICY IF EXISTS cpt_read  ON coord_project_templates;
+DROP POLICY IF EXISTS cpt_write ON coord_project_templates;
+CREATE POLICY cpt_read  ON coord_project_templates FOR SELECT TO authenticated USING (true);
+CREATE POLICY cpt_write ON coord_project_templates FOR ALL
+  USING (is_portal_admin()) WITH CHECK (is_portal_admin());
+
+DROP POLICY IF EXISTS ctt_read  ON coord_task_templates;
+DROP POLICY IF EXISTS ctt_write ON coord_task_templates;
+CREATE POLICY ctt_read  ON coord_task_templates FOR SELECT TO authenticated USING (true);
+CREATE POLICY ctt_write ON coord_task_templates FOR ALL
   USING (is_portal_admin()) WITH CHECK (is_portal_admin());
 
 -- Purchase Orders: submitters see and file their own; admins see all
