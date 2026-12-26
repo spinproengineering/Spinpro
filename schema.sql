@@ -158,6 +158,20 @@ CREATE TABLE IF NOT EXISTS vehicles (
   created_at         TIMESTAMPTZ DEFAULT timezone('utc', now())
 );
 
+-- Project cost entries (pcm/). company is kept but always this one company;
+-- ITAKE used it to split costs across its group.
+CREATE TABLE IF NOT EXISTS project_costs (
+  id           BIGSERIAL PRIMARY KEY,
+  project_code TEXT,
+  project_no   TEXT,
+  pv_number    TEXT,
+  supplier     TEXT,
+  description  TEXT,
+  amount       NUMERIC(14,2),
+  company      TEXT,
+  date         DATE DEFAULT CURRENT_DATE
+);
+
 -- Key/value config. Also the target of the portal keep-alive ping.
 CREATE TABLE IF NOT EXISTS settings (
   key   TEXT PRIMARY KEY,
@@ -190,6 +204,7 @@ CREATE INDEX IF NOT EXISTS idx_proj_status   ON project_logs(status);
 CREATE INDEX IF NOT EXISTS idx_proj_year     ON project_logs(year);
 CREATE INDEX IF NOT EXISTS idx_cust_company ON customers(company_name);
 CREATE INDEX IF NOT EXISTS idx_veh_plate    ON vehicles(plate_number);
+CREATE INDEX IF NOT EXISTS idx_pc_project  ON project_costs(project_no);
 
 -- ---------- 3. Helpers -------------------------------------
 
@@ -212,6 +227,7 @@ ALTER TABLE staff        ENABLE ROW LEVEL SECURITY;
 ALTER TABLE project_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE customers    ENABLE ROW LEVEL SECURITY;
 ALTER TABLE vehicles     ENABLE ROW LEVEL SECURITY;
+ALTER TABLE project_costs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE po_logs      ENABLE ROW LEVEL SECURITY;
 ALTER TABLE cash_claims  ENABLE ROW LEVEL SECURITY;
 ALTER TABLE staff_claims ENABLE ROW LEVEL SECURITY;
@@ -267,6 +283,12 @@ DROP POLICY IF EXISTS veh_read  ON vehicles;
 DROP POLICY IF EXISTS veh_write ON vehicles;
 CREATE POLICY veh_read  ON vehicles FOR SELECT TO authenticated USING (true);
 CREATE POLICY veh_write ON vehicles FOR ALL
+  USING (is_portal_admin()) WITH CHECK (is_portal_admin());
+
+DROP POLICY IF EXISTS pc_read  ON project_costs;
+DROP POLICY IF EXISTS pc_write ON project_costs;
+CREATE POLICY pc_read  ON project_costs FOR SELECT TO authenticated USING (true);
+CREATE POLICY pc_write ON project_costs FOR ALL
   USING (is_portal_admin()) WITH CHECK (is_portal_admin());
 
 -- Purchase Orders: submitters see and file their own; admins see all

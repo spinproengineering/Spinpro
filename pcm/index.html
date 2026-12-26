@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+    <link rel="manifest" href="manifest.json">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="icon" href="../logo.png" type="image/PNG"> 
+    
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="../config.js"></script>
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+    <script src="https://unpkg.com/lucide@1.95.0/dist/umd/lucide.min.js"></script>
+    <script src="../vendor/supabase-js.min.js"></script>
+    <title>SpinPro | PCM (BETA)</title>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap');
+        body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; scroll-behavior: smooth; }
+        
+        .input-box { border: 2px solid #f1f5f9; padding: 1rem; border-radius: 1.25rem; background: #f8fafc; font-weight: 700; width: 100%; outline: none; transition: all 0.2s; font-size: 0.875rem; color: #0f172a; }
+        .input-box:focus { border-color: var(--acc); background: white; }
+        
+        .tab-active { background: var(--acc); color: white; box-shadow: 0 10px 15px -3px rgba(2,6,23,0.3); }
+
+        .modal-overlay { backdrop-filter: blur(4px); background-color: rgba(15, 23, 42, 0.8); z-index: 100;}
+        .margin-safe { color: #059669; background: #d1fae5; }
+        .margin-warn { color: #d97706; background: #fef3c7; }
+        .margin-danger { color: #dc2626; background: #fee2e2; }
+        
+        .filter-input { width: 100%; background: #ffffff; border: 1px solid #cbd5e1; color: #0f172a; padding: 6px 8px; border-radius: 6px; font-size: 10px; font-weight: bold; outline: none; }
+        .filter-input:focus { border-color: var(--acc); }
+        .filter-input::placeholder { color: #94a3b8; }
+        
+        .badge-ongoing { background-color: #ef4444; color: white; padding: 4px 8px; border-radius: 6px; font-weight: 900; font-size: 10px; display: inline-block; min-width: 70px; text-align: center; }
+        .badge-pending { background-color: #facc15; color: #713f12; padding: 4px 8px; border-radius: 6px; font-weight: 900; font-size: 10px; display: inline-block; min-width: 70px; text-align: center; }
+        .badge-done { background-color: #10b981; color: white; padding: 4px 8px; border-radius: 6px; font-weight: 900; font-size: 10px; display: inline-block; min-width: 70px; text-align: center; }
+
+        .dropzone { transition: all 0.3s ease; }
+        
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Universal Drag and Drop Effects */
+        .drag-over {
+            border-color: var(--drag-theme, var(--acc)) !important;
+            background-color: var(--drag-bg, rgba(120, 53, 15, 0.1)) !important;
+        }
+        .file-drop-zone * {
+            pointer-events: none;
+        }
+    </style>
+<style>/* module accent theme */
+:root{--acc:#db2777}
+.bg-\[\#78350f\]{background-color:var(--acc)!important}
+.text-\[\#78350f\]{color:var(--acc)!important}
+.border-\[\#78350f\]{border-color:var(--acc)!important}
+</style>
+<link rel="stylesheet" href="../phone.css">
+</head>
+<body class="bg-slate-50 min-h-screen pb-24 text-slate-900 font-medium">
+
+    <nav class="bg-[#0f172a] text-white p-5 sticky top-0 z-50 shadow-xl border-b-2 border-[#db2777]">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <a href="../index.html" class="p-2 hover:bg-slate-800 rounded-lg text-slate-400 hover:text-white transition-all">
+                    <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                </a>
+               <h1 class="font-black italic text-xl uppercase tracking-tighter leading-none">SpinPro <span class="text-[#78350f] uppercase text-xs">PCM</span></h1>
+            </div>
+            <div class="flex bg-slate-800 p-1 rounded-xl gap-1 overflow-x-auto">
+                <button onclick="switchTab('main')" id="nav-main" class="px-3 py-2 rounded-lg text-[9px] font-bold tab-active uppercase transition-all">PCM</button>
+                <button onclick="switchTab('admin')" id="nav-admin" class="px-3 py-2 rounded-lg text-[9px] font-bold text-slate-400 uppercase transition-all">Admin</button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto p-4 mt-6 space-y-6">
+        
+        <div id="auth-lock-screen" class="hidden max-w-md mx-auto p-10 text-center bg-white rounded-[2.5rem] border shadow-sm space-y-4">
+            <i data-lucide="shield-off" class="w-12 h-12 mx-auto text-red-400"></i>
+            <h3 class="font-black text-lg uppercase italic text-slate-800">Access Restricted</h3>
+            <p class="text-xs text-slate-500">This section is restricted to authorized administrators only.</p>
+        </div>
+
+        <div id="tab-admin" class="hidden max-w-md mx-auto space-y-4">
+            <section class="bg-white p-8 rounded-[2.5rem] border shadow-sm space-y-8 text-center">
+                <i data-lucide="database" class="w-12 h-12 mx-auto text-[#78350f]"></i>
+                <h3 class="font-black text-lg uppercase italic text-slate-800">Admin Controls</h3>
+                <button onclick="exportToCSV()" class="w-full bg-slate-900 text-white p-5 rounded-3xl font-black uppercase text-xs tracking-[0.2em] shadow-lg flex items-center justify-center gap-3">
+                    <i data-lucide="download" class="w-5 h-5"></i> Export Database (CSV)
+                </button>
+                <hr class="border-slate-100">
+            </section>
+        </div>
+        
+        <div id="tab-main" class="space-y-6">
+            <div class="flex justify-center -mt-2">
+                <div class="bg-white p-1 rounded-2xl shadow-sm border border-slate-200 inline-flex flex-wrap sm:flex-nowrap justify-center gap-1 overflow-x-auto">
+                    <button onclick="filterCompany('All')" id="filter-All" class="px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest bg-slate-900 text-white shadow-md transition-all whitespace-nowrap">All</button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div class="bg-white p-6 rounded-[2.5rem] shadow-sm border border-slate-200 min-w-0 flex flex-col justify-center">
+                    <p class="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-1 sm:truncate">Active Projects</p>
+                    <p id="stat-projects" class="text-xl md:text-2xl font-black text-slate-800 tracking-tighter truncate">0</p>
+                </div>
+                <div class="bg-white p-6 rounded-[2.5rem] shadow-sm border border-slate-200 min-w-0 flex flex-col justify-center">
+                    <p class="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-1 sm:truncate">Value before SST</p>
+                    <p id="stat-value" class="text-[15px] sm:text-lg md:text-xl lg:text-2xl font-black text-slate-800 tracking-tighter break-words sm:truncate">RM 0</p>
+                </div>
+                <div class="bg-white p-6 rounded-[2.5rem] shadow-sm border border-slate-200 min-w-0 flex flex-col justify-center">
+                    <p class="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-1 sm:truncate">Accumulated Cost</p>
+                    <p id="stat-cost" class="text-[15px] sm:text-lg md:text-xl lg:text-2xl font-black text-red-600 tracking-tighter break-words sm:truncate">RM 0</p>
+                </div>
+                <div class="bg-slate-900 p-6 rounded-[2.5rem] shadow-xl text-white min-w-0 flex flex-col justify-center">
+                    <p class="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-1 sm:truncate">Avg Profit Margin</p>
+                    <p id="stat-margin" class="text-xl md:text-2xl font-black tracking-tighter truncate">0%</p>
+                </div>
+            </div>
+
+            <section id="at-risk-section" class="hidden bg-red-50 border border-red-200 rounded-[2.5rem] p-5">
+                <div class="flex items-start gap-3">
+                    <i data-lucide="alert-triangle" class="w-5 h-5 text-red-500 mt-0.5 shrink-0"></i>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between mb-1">
+                            <h3 class="font-black uppercase text-[11px] tracking-widest text-red-700">Projects At Risk</h3>
+                            <span id="at-risk-count" class="text-[9px] font-black uppercase tracking-widest text-red-700 bg-red-200/60 px-2 py-0.5 rounded-full"></span>
+                        </div>
+                        <p class="text-[9px] text-red-600/70 mb-3 font-medium uppercase tracking-widest">Ongoing projects with margin below 15% or cost absorption above 80%</p>
+                        <div id="at-risk-list" class="space-y-1.5"></div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="company-summary" class="hidden bg-white rounded-[2.5rem] shadow-sm border border-slate-200 overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center">
+                    <h3 class="font-black uppercase text-[11px] tracking-widest text-slate-800">Company Performance Overview</h3>
+                    <span class="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Click row to filter</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="itake-cards w-full text-left whitespace-nowrap">
+                        <thead class="bg-slate-50 text-slate-500 text-[10px] uppercase font-black tracking-widest">
+                            <tr>
+                                <th data-card="head" class="p-3 px-6">Company</th>
+                                <th data-card="last" class="p-3 text-center">Projects</th>
+                                <th class="p-3 text-right">Value before SST</th>
+                                <th class="p-3 text-right">Accumulated Cost</th>
+                                <th class="p-3 text-right">P/L</th>
+                                <th data-card="side" class="p-3 text-center">Margin</th>
+                            </tr>
+                        </thead>
+                        <tbody id="company-summary-body" class="divide-y divide-slate-100 text-[11px] font-bold text-slate-800"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <div id="add-costing-section">
+                <section id="ai-scan-container" class="mb-6 bg-slate-900 p-6 rounded-[2.5rem] shadow-xl border-t-4 border-[#78350f] text-white">
+                    <div class="flex justify-between items-center mb-4">
+                        <div>
+                            <h2 class="font-black uppercase text-[10px] tracking-widest text-[#78350f] italic">Smart Document Scanner</h2>
+                            <p class="text-[14px] font-bold">Auto-Extract PV / Receipt</p>
+                        </div>
+                        <button onclick="addManualStagedCost()" class="bg-slate-800 text-slate-300 hover:text-white border border-slate-700 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-colors flex items-center gap-2">
+                            <i data-lucide="edit" class="w-3 h-3"></i> Enter Manually
+                        </button>
+                    </div>
+                    <div class="flex gap-3">
+                        <label id="drop-zone" for="pv-upload" class="file-drop-zone flex-1 bg-white/5 border-2 border-dashed border-slate-500 hover:border-[#78350f] hover:bg-[#78350f]/10 py-8 px-4 rounded-2xl flex flex-col items-center justify-center cursor-pointer transition-all min-h-[140px]" style="--drag-theme: #78350f; --drag-bg: rgba(120, 53, 15, 0.1);">
+                            <i data-lucide="camera" class="w-8 h-8 mb-3 text-[#78350f]"></i>
+                            <span class="text-[11px] font-black uppercase tracking-widest text-center text-slate-300">Scan Document (Drop PDF/Img Here)<br><span class="text-[9px] font-medium text-slate-400 normal-case mt-1 inline-block">or click to browse your files</span></span>
+                            <input type="file" id="pv-upload" accept="image/*,.pdf" class="hidden" multiple onchange="handleAIProcessing(this)">
+                        </label>
+                        
+                        <div id="ai-status" class="hidden flex-1 bg-[#78350f]/10 border-2 border-[#78350f]/20 py-8 px-4 rounded-2xl flex flex-col items-center justify-center gap-3">
+                            <div class="w-6 h-6 border-2 border-[#78350f] border-t-transparent rounded-full animate-spin"></div>
+                            <span id="ai-status-text" class="text-[10px] font-black uppercase tracking-widest text-[#78350f] text-center">Reading Document...</span>
+                        </div>
+                    </div>
+                </section>
+
+                <div id="staged-costs-container" class="hidden bg-white p-6 rounded-[2.5rem] shadow-sm border border-slate-200 mt-2">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-black text-slate-800 uppercase tracking-widest text-[11px]">Staged Costings</h3>
+                        <button onclick="clearStagedCosts()" class="text-slate-400 hover:text-red-500 bg-slate-100 p-2 rounded-lg"><i data-lucide="x" class="w-4 h-4"></i></button>
+                    </div>
+                    <div id="staged-costs-list" class="space-y-2 max-h-[60vh] overflow-y-auto"></div>
+                    <div class="pt-6 flex gap-3 border-t border-slate-100 mt-4">
+                        <button type="button" onclick="addManualStagedCost()" class="bg-slate-100 text-slate-600 font-black p-4 rounded-[2rem] shadow-sm uppercase tracking-widest text-[10px] flex items-center justify-center gap-2 hover:bg-slate-200 transition-all px-8">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Add Row
+                        </button>
+                        <button type="button" onclick="saveAllStagedCosts()" id="btn-save-staged" class="flex-1 bg-[#78350f] text-white font-black p-4 rounded-[2rem] shadow-xl uppercase tracking-widest text-[10px] flex justify-center items-center gap-2 hover:bg-[#5a270b] transition-all">
+                            <i data-lucide="save" class="w-4 h-4"></i> Save All Costings
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <section class="bg-white rounded-[2.5rem] shadow-sm border border-slate-200 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="itake-cards w-full text-left border-collapse whitespace-nowrap">
+                        <thead class="bg-slate-900 text-white">
+                            <tr>
+                                <th data-card="last" class="p-5 text-[10px] font-black uppercase tracking-widest">Year</th>
+                                <th data-card="head" class="p-5 text-[10px] font-black uppercase tracking-widest">Project No.</th>
+                                <th data-card="text" class="p-5 text-[10px] font-black uppercase tracking-widest min-w-[200px]">Client / Description</th>
+                                <th class="p-5 text-[10px] font-black uppercase tracking-widest text-right">Value before SST (RM)</th>
+                                <th class="p-5 text-[10px] font-black uppercase tracking-widest text-right text-[#78350f]">Cost (RM)</th>
+                                <th class="p-5 text-[10px] font-black uppercase tracking-widest text-right">P/L (RM)</th>
+                                <th data-card="last" class="p-5 text-[10px] font-black uppercase tracking-widest text-center">Margin</th>
+                                <th data-card="side" class="p-5 text-[10px] font-black uppercase tracking-widest text-center">Status</th>
+                                <th data-card="off" class="p-5 text-[10px] font-black uppercase tracking-widest text-center">Action</th>
+                            </tr>
+                            <tr class="bg-slate-100 border-b border-slate-200">
+                                <th class="p-2"><input type="text" id="f-year" onkeyup="renderDashboard()" placeholder="Filter" class="filter-input"></th>
+                                <th class="p-2"><input type="text" id="f-no" onkeyup="renderDashboard()" placeholder="Filter" class="filter-input"></th>
+                                <th class="p-2"><input type="text" id="f-client" onkeyup="renderDashboard()" placeholder="Search Name/Desc" class="filter-input"></th>
+                                <th class="p-2"><input type="text" id="f-value" onkeyup="renderDashboard()" placeholder="Filter" class="filter-input text-right"></th>
+                                <th class="p-2"></th>
+                                <th class="p-2"></th>
+                                <th class="p-2"></th>
+                                <th class="p-2">
+                                    <select id="f-status" onchange="renderDashboard()" class="filter-input cursor-pointer">
+                                        <option value="">All</option>
+                                        <option value="ONGOING">ONGOING</option>
+                                        <option value="PENDING">PENDING</option>
+                                        <option value="DONE">DONE</option>
+                                    </select>
+                                </th>
+                                <th class="p-2"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="project-table-body" class="divide-y divide-slate-100 text-sm bg-white">
+                            <tr><td colspan="9" class="p-8 text-center text-xs text-slate-400 italic font-bold">Loading Projects...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div id="empty-state" class="hidden p-12 text-center bg-white">
+                    <i data-lucide="folder-open" class="w-12 h-12 mx-auto text-slate-200 mb-2"></i>
+                    <p class="text-xs font-bold text-slate-400">No projects found.</p>
+                </div>
+            </section>
+        </div>
+        <footer class="text-center py-4 mt-6">
+        <p class="text-[9px] font-black uppercase tracking-[0.6em] text-slate-400">© <span class="itake-year">2026</span> ALL RIGHTS RESERVED.</p>
+    </footer>
+</main>
+
+    <div id="project-modal" class="fixed inset-0 modal-overlay hidden items-center justify-center p-4 z-[50]">
+        <div class="bg-white w-full max-w-5xl rounded-[2.5rem] shadow-2xl overflow-hidden flex flex-col max-h-[95vh]">
+            
+            <div class="bg-slate-900 p-6 flex justify-between items-start gap-3 sm:gap-0 text-white shrink-0">
+                <div class="min-w-0">
+                    <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-3 mb-1">
+                        <span id="mod-year" class="bg-slate-800 px-3 py-1 rounded-lg text-[10px] font-black uppercase tracking-widest"></span>
+                        <h2 id="mod-no" class="font-black text-2xl uppercase tracking-tight"></h2>
+                        <span id="mod-status" class="bg-[#78350f]/20 text-[#78350f] border border-[#78350f]/30 px-2 py-1 rounded text-[10px] font-black uppercase tracking-widest"></span>
+                    </div>
+                    <p id="mod-client" class="text-sm font-bold text-slate-300"></p>
+                    <p id="mod-desc" class="text-xs text-slate-400 mt-1 max-w-lg whitespace-normal"></p>
+                </div>
+                <div class="text-right">
+                    <button onclick="closeModal()" class="text-slate-400 hover:text-white transition-colors mb-2 inline-block"><i data-lucide="x" class="w-8 h-8"></i></button>
+                    <div class="bg-slate-800 p-3 rounded-2xl border border-slate-700 text-right min-w-[100px] sm:min-w-[150px]">
+                        <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest">Current Margin</p>
+                        <p id="mod-margin" class="text-lg sm:text-2xl font-black text-white">0.0%</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-6 overflow-hidden flex-1 bg-slate-50 flex flex-col">
+                <div class="flex justify-between items-end mb-4 shrink-0">
+                    <div>
+                        <h3 class="font-black uppercase text-[12px] tracking-widest text-slate-800">Costing Ledger</h3>
+                        <p class="text-xs text-slate-500 font-medium">Payment vouchers and expenses tied to this project.</p>
+                    </div>
+                    <div>
+                        <button onclick="prepAddCostingFromModal()" class="bg-slate-900 hover:bg-black text-white px-5 py-3 rounded-xl font-black text-[10px] uppercase shadow-md flex items-center gap-2 transition-all">
+                            <i data-lucide="plus-circle" class="w-4 h-4"></i> Add Cost
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm flex-1 overflow-auto max-h-[45vh]">
+                    <table class="itake-cards w-full text-left whitespace-nowrap relative">
+                        <thead class="bg-slate-100 text-slate-500 text-[10px] uppercase font-black tracking-widest border-b border-slate-200 sticky top-0 z-10 shadow-sm">
+                            <tr>
+                                <th class="p-4">Date</th>
+                                <th class="p-4">Company</th>
+                                <th data-card="head" class="p-4">PV Number</th>
+                                <th data-card="text" class="p-4 min-w-[200px]">Supplier & Description</th>
+                                <th data-card="side" class="p-4 text-right">Amount (RM)</th>
+                                <th data-card="act" class="p-4 text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="costing-table-body" class="divide-y divide-slate-100 text-xs font-bold text-slate-800">
+                            </tbody>
+                        <tfoot class="block sm:table-footer-group bg-slate-50 border-t-2 border-slate-200 sticky bottom-0 z-10 shadow-[0_-1px_2px_rgba(0,0,0,0.05)]">
+                            <tr class="flex justify-between items-center sm:table-row">
+                                <td colspan="4" class="p-4 text-right font-black uppercase text-[10px] text-slate-500 tracking-widest">Total Costing</td>
+                                <td id="mod-total-cost" class="p-4 text-right font-black text-[#78350f] text-base">RM 0.00</td>
+                                <td class="hidden sm:table-cell"></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Project codes suggested while typing; filled by populateDatalist() -->
+    <datalist id="project-list-options"></datalist>
+
+    <script>
+        // --- SUPABASE KEYS ---
+        const SUPABASE_URL = 'https://oroaqmjtormublvaslpj.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_oMACTSKXQDpl54QLNe-vPg_gGeyO1KW';
+        function esc(s) { return itakeEsc(s); }   // config.js
+
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        // Approval gate: only admins or staff-table members may use this module.
+        (async () => { try { const { data: { session } } = await supabaseClient.auth.getSession(); if (!session) { window.location.href = "../index.html"; return; } if (!(await itakePortalAllowed(supabaseClient))) window.location.href = "../index.html"; } catch (e) {} })();
+
+        let inactivityTimeout;
+        const TIMEOUT_DURATION = 900000;
+        function resetInactivityTimer() {
+            clearTimeout(inactivityTimeout);
+            inactivityTimeout = setTimeout(async () => {
+                await itakeSignOut(supabaseClient);
+                itakeNextPage("Session expired due to inactivity.");
+                window.location.href = "../index.html";
+            }, TIMEOUT_DURATION);
+        }
+        ['mousemove', 'keypress', 'click', 'scroll', 'touchstart'].forEach(evt => {
+            document.addEventListener(evt, resetInactivityTimer);
+        });
+        resetInactivityTimer();
+
+        let projects = [];
+        let costs = [];
+        let loadError = null;   // why they could not be loaded, or null
+        let stagedCostings = [];
+        let currentActiveProjectNo = null;
+        let activeCompanyFilter = 'All'; 
+        
+        let isAuthorized = false;
+        let targetTab = 'main';
+
+        async function init() {
+            lucide.createIcons();
+
+            const who = await itakeWhoami(supabaseClient);
+            isAuthorized = !!who.is_admin;
+
+            const dropZone = document.getElementById('drop-zone');
+            if(dropZone) {
+                ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                    dropZone.addEventListener(eventName, (e) => { e.preventDefault(); e.stopPropagation(); }, false);
+                });
+                ['dragenter', 'dragover'].forEach(eventName => {
+                    dropZone.addEventListener(eventName, () => { dropZone.classList.add('drag-over'); }, false);
+                });
+                ['dragleave', 'drop'].forEach(eventName => {
+                    dropZone.addEventListener(eventName, () => { dropZone.classList.remove('drag-over'); }, false);
+                });
+                dropZone.addEventListener('drop', (e) => {
+                    if(e.dataTransfer.files.length) {
+                        const fileInput = document.getElementById('pv-upload');
+                        fileInput.files = e.dataTransfer.files;
+                        handleAIProcessing(fileInput);
+                    }
+                });
+            }
+
+            await fetchDatabase();
+            filterCompany('All');
+        }
+
+        const formatRM = (num) => new Intl.NumberFormat('en-MY', { style: 'currency', currency: 'MYR' }).format(num || 0);
+
+        function renderStagedCosts() {
+            const list = document.getElementById('staged-costs-list');
+            list.innerHTML = '';
+            if(stagedCostings.length === 0) {
+                document.getElementById('staged-costs-container').classList.add('hidden');
+                return;
+            }
+            document.getElementById('staged-costs-container').classList.remove('hidden');
+
+            let html = `
+                <div class="overflow-x-auto rounded-xl border border-slate-200">
+                    <table class="itake-cards w-full text-left whitespace-nowrap">
+                        <thead class="bg-slate-100 text-slate-500 text-[9px] uppercase font-black tracking-widest border-b border-slate-200">
+                            <tr>
+                                <th data-card="text" class="p-3">Company</th>
+                                <th class="p-3">Project No</th>
+                                <th class="p-3">PV Number</th>
+                                <th data-card="wide" class="p-3">Supplier</th>
+                                <th class="p-3">Amount (RM)</th>
+                                <th class="p-3">Date</th>
+                                <th data-card="wide" class="p-3">Description</th>
+                                <th data-card="act" class="p-3 text-center">Act</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 text-xs font-bold text-slate-800">
+            `;
+
+            stagedCostings.forEach((c, index) => {
+                let dupStyle = c.isDuplicate ? 'bg-red-50' : 'hover:bg-slate-50';
+                
+                html += `
+                    <tr class="${dupStyle} transition-colors">
+                        <td class="p-2">
+                            <input type="text" value="${esc(c.company)}" readonly class="w-full min-w-[120px] bg-transparent border border-transparent rounded p-2 text-[10px] uppercase font-black text-[#78350f] outline-none cursor-default truncate">
+                        </td>
+                        <td class="p-2">
+                            <input type="text" value="${esc(c.project_no)}" onchange="updateStaged(${index}, 'project_no', this.value)" list="project-list-options" class="w-full min-w-[90px] bg-white border border-slate-200 rounded p-2 text-xs uppercase focus:border-[#78350f] outline-none" placeholder="PRJ...">
+                        </td>
+                        <td class="p-2">
+                            <input type="text" value="${esc(c.pv_number)}" onchange="updateStaged(${index}, 'pv_number', this.value)" class="w-full min-w-[110px] bg-white border ${c.isDuplicate ? 'border-red-400 text-red-600 focus:border-red-600' : 'border-slate-200 focus:border-[#78350f]'} rounded p-2 text-xs uppercase outline-none" placeholder="PV...">
+                        </td>
+                        <td class="p-2">
+                            <input type="text" value="${esc(c.supplier)}" onchange="updateStaged(${index}, 'supplier', this.value)" class="w-full min-w-[140px] bg-white border border-slate-200 rounded p-2 text-xs uppercase focus:border-[#78350f] outline-none" placeholder="Supplier">
+                        </td>
+                        <td class="p-2">
+                            <input type="text" value="${esc(c.amount)}" onfocus="this.value = this.value.replace(/,/g, '')" onblur="let v = this.value.replace(/,/g, ''); if(!isNaN(v) && v!=='') { this.value = parseFloat(v).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}); } updateStaged(${index}, 'amount', this.value);" class="w-full min-w-[90px] bg-white border border-slate-200 rounded p-2 text-xs font-black text-[#78350f] focus:border-[#78350f] outline-none" placeholder="0.00">
+                        </td>
+                        <td class="p-2">
+                            <input type="date" value="${esc(c.date)}" onchange="updateStaged(${index}, 'date', this.value)" class="w-full min-w-[110px] bg-white border border-slate-200 rounded p-2 text-[10px] uppercase focus:border-[#78350f] outline-none">
+                        </td>
+                        <td class="p-2">
+                            <input type="text" value="${esc(c.description)}" onchange="updateStaged(${index}, 'description', this.value)" class="w-full min-w-[160px] bg-white border border-slate-200 rounded p-2 text-[10px] focus:border-[#78350f] outline-none" placeholder="Details...">
+                        </td>
+                        <td class="p-2 text-center">
+                            <button onclick="removeStagedCost(${index})" class="text-slate-300 hover:text-red-500 bg-white border border-slate-200 p-2 rounded-lg shadow-sm transition-all"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                        </td>
+                    </tr>
+                `;
+                
+                if(c.isDuplicate) {
+                     html += `<tr class="bg-red-50/50"><td colspan="8" class="p-1 pb-2 text-right"><p class="text-[9px] text-red-600 font-black uppercase tracking-widest pr-4"><i data-lucide="alert-triangle" class="w-3 h-3 inline pb-0.5"></i> Warning: PV Number exists in database</p></td></tr>`;
+                }
+            });
+
+            html += `</tbody></table></div>`;
+            list.innerHTML = html;
+            itakeCards(list.querySelector('table'));
+            lucide.createIcons();
+        }
+
+        function updateStaged(index, field, value) {
+            stagedCostings[index][field] = value;
+            if(field === 'pv_number') {
+                stagedCostings[index].isDuplicate = costs.some(c => c.pv_number.toUpperCase() === value.toUpperCase());
+                renderStagedCosts(); 
+            }
+        }
+
+        function removeStagedCost(index) {
+            stagedCostings.splice(index, 1);
+            renderStagedCosts();
+        }
+
+        function clearStagedCosts() {
+            stagedCostings = [];
+            renderStagedCosts();
+        }
+
+        function addManualStagedCost() {
+            const companyFromFilter = (activeCompanyFilter && activeCompanyFilter !== 'All')
+                ? 'SPINPRO ENGINEERING SDN. BHD.'
+                : 'SPINPRO ENGINEERING SDN. BHD.';
+            stagedCostings.unshift({
+                company: companyFromFilter,
+                project_no: currentActiveProjectNo || '', 
+                pv_number: '', 
+                supplier: '', 
+                amount: '', 
+                date: itakeKuchingDate(), 
+                description: '', 
+                isDuplicate: false
+            });
+            renderStagedCosts();
+        }
+
+        // SAVE FIX: Removed the strict check for `c.project_no` so overhead/blank projects can be saved
+        async function saveAllStagedCosts() {
+            if(stagedCostings.length === 0) return;
+
+            for(let c of stagedCostings) {
+                if(!c.pv_number || !c.supplier || !c.amount) {
+                    return itakeNotify("Please ensure at least PV Number, Supplier, and Amount are filled.");
+                }
+            }
+
+            const btn = document.getElementById('btn-save-staged');
+            btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Saving...`;
+            btn.disabled = true;
+
+            let payloads = stagedCostings.map(c => ({
+                company: c.company,
+                project_no: c.project_no ? c.project_no.toUpperCase() : '',
+                pv_number: c.pv_number.toUpperCase(),
+                supplier: c.supplier.toUpperCase(),
+                description: c.description,
+                amount: parseFloat(String(c.amount).replace(/,/g, '')),
+                date: c.date
+            }));
+
+            try {
+                const { error } = await supabaseClient.from('project_costs').insert(payloads);
+                if (error) throw error;
+                
+                stagedCostings = [];
+                renderStagedCosts();
+                await fetchDatabase(); 
+                itakeDone("All Costings Saved Successfully!");
+            } catch (err) {
+                itakeNotify("The costings were not saved. " + itakeDbMessage(err));
+            } finally {
+                btn.innerHTML = `<i data-lucide="save" class="w-4 h-4"></i> Save All Costings`;
+                btn.disabled = false;
+                lucide.createIcons();
+            }
+        }
+
+        function switchTab(tab) {
+            const priv = ['admin'];
+            if(priv.includes(tab) && !isAuthorized) {
+                targetTab = tab;
+                document.getElementById('tab-main').classList.add('hidden');
+                document.getElementById('tab-admin').classList.add('hidden');
+                document.getElementById('auth-lock-screen').classList.remove('hidden');
+            } else {
+                document.getElementById('auth-lock-screen').classList.add('hidden');
+                document.getElementById('tab-main').classList.toggle('hidden', tab !== 'main');
+                document.getElementById('tab-admin').classList.toggle('hidden', tab !== 'admin');
+            }
+
+            document.getElementById('nav-main').className = `px-3 py-2 rounded-lg text-[9px] font-bold uppercase transition-all ${tab === 'main' ? 'tab-active' : 'text-slate-400'}`;
+            document.getElementById('nav-admin').className = `px-3 py-2 rounded-lg text-[9px] font-bold uppercase transition-all ${tab === 'admin' ? 'tab-active' : 'text-slate-400'}`;
+            lucide.createIcons();
+        }
+
+        async function exportToCSV() {
+            if (!isAuthorized) { itakeNotify("Admin Access Required"); return; }
+            if ((projects.length === 0 || costs.length === 0) && !(await fetchDatabase())) { itakeNotify('The costs could not be loaded, so nothing was exported. Try again.'); return; }
+            if (projects.length === 0) { itakeNotify("No data to export."); return; }
+
+            const headers = ['Date', 'Company', 'Project No', 'PV Number', 'Supplier', 'Description', 'Amount (RM)'];
+            const csvRows = [headers.join(',')];
+            
+            costs.forEach(c => {
+                const row = [ c.date, c.company || '-', c.project_no, c.pv_number, `"${c.supplier}"`, `"${c.description.replace(/"/g, '""')}"`, c.amount ];
+                csvRows.push(row.join(','));
+            });
+            
+            const blob = new Blob([csvRows.join('\n')], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.setAttribute('href', url);
+            a.setAttribute('download', `SpinPro_PCM_Costs_${itakeKuchingDate()}.csv`);
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        // Loads the projects and their costs. Returns false when they could not be loaded.
+        async function fetchDatabase() {
+            try {
+                [projects, costs] = await itakeLoad(supabaseClient,
+                    supabaseClient.from('project_logs').select('*').order('id', { ascending: false }),
+                    supabaseClient.from('project_costs').select('*').order('date', { ascending: false }));
+                loadError = null;
+            } catch (err) {
+                projects = []; costs = []; loadError = err;
+            }
+            populateDatalist();
+            renderDashboard();
+            // Refresh the project's window too, when it is open.
+            if (!loadError && document.getElementById('project-modal').style.display === 'flex') openProjectDetails(currentActiveProjectNo);
+            return !loadError;
+        }
+
+        function populateDatalist() {
+            const datalist = document.getElementById('project-list-options');
+            datalist.innerHTML = '';
+            const uniqueNos = [...new Set(projects.map(p => p.project_no).filter(Boolean))];
+            uniqueNos.forEach(no => {
+                const opt = document.createElement('option');
+                opt.value = no;
+                datalist.appendChild(opt);
+            });
+        }
+
+        function getPrimaryProjectRow(projectNo) {
+            const rows = projects.filter(p => p.project_no === projectNo);
+            if (rows.length === 0) return null;
+            return rows.reduce((max, p) =>
+                (Number(p.value) || 0) > (Number(max.value) || 0) ? p : max
+            );
+        }
+
+        function calculateMetrics(row) {
+            if (!row) return { value: 0, totalCost: 0, pl: 0, margin: '0.0', marginClass: 'margin-safe' };
+
+            const projectNo = row.project_no;
+            const primary = getPrimaryProjectRow(projectNo);
+            const isPrimary = primary && primary.id === row.id;
+
+            const prjCosts = costs.filter(c => c.project_no === projectNo);
+            const totalCost = isPrimary
+                ? prjCosts.reduce((sum, c) => sum + (Number(c.amount) || 0), 0)
+                : 0;
+
+            // Before SST: SST goes to the government, it is not income. The project says how much SST its value includes.
+            const value = Math.round((Number(row.value) || 0) / (1 + (Number(row.sst_percent) || 0) / 100) * 100) / 100;
+            const pl = value - totalCost;
+            const margin = value > 0 ? (pl / value) * 100 : 0;
+
+            let marginClass = 'margin-safe';
+            if (margin < 0) marginClass = 'margin-danger';
+            else if (margin <= 20) marginClass = 'margin-warn';
+
+            return { value, totalCost, pl, margin: margin.toFixed(1), marginClass };
+        }
+
+        function classifyProject(p) {
+            if (!p.project_no) return null;
+            // SpinPro is a single company, so there is nothing to classify by.
+            // ITAKE split projects across SOLUTIONS / OPA / ADVISORY /
+            // OPTIMIZATION / ENERGY here, keyed off the project number prefix
+            // and company_key, neither of which exists in this portal.
+            return 'SPINPRO';
+        }
+
+        function costCell(value, cost) {
+            const absorption = value > 0 ? (cost / value) * 100 : 0;
+            const barWidth = Math.min(100, absorption);
+            const barColor = absorption < 50 ? 'bg-emerald-500' : absorption < 80 ? 'bg-amber-500' : 'bg-red-500';
+            return `
+                <div class="flex flex-col items-end gap-1">
+                    <span class="font-black text-[#78350f]">${formatRM(cost)}</span>
+                    <div class="w-24 h-1 bg-slate-100 rounded-full overflow-hidden">
+                        <div class="h-full ${barColor} rounded-full" style="width: ${barWidth}%"></div>
+                    </div>
+                    <span class="text-[8px] text-slate-400 font-bold uppercase tracking-widest">${absorption.toFixed(0)}% absorbed</span>
+                </div>
+            `;
+        }
+
+        function renderCompanySummary() {
+            const section = document.getElementById('company-summary');
+            // Always hidden here: this table breaks spend down by company, and
+            // there is only one. Kept rather than deleted so the ported module
+            // stays close to ITAKE's and can be re-enabled if that changes.
+            section.classList.add('hidden');
+            if (true || activeCompanyFilter !== 'All') {
+                section.classList.add('hidden');
+                return;
+            }
+
+            const order = ['SPINPRO'];
+            const groups = {};
+            order.forEach(k => groups[k] = { projects: 0, value: 0, cost: 0 });
+
+            projects.forEach(p => {
+                const group = classifyProject(p);
+                if (!group) return;
+                const metrics = calculateMetrics(p);
+                groups[group].projects++;
+                groups[group].value += metrics.value;
+                groups[group].cost += metrics.totalCost;
+            });
+
+            const tbody = document.getElementById('company-summary-body');
+            tbody.innerHTML = '';
+            let totalValue = 0, totalCost = 0, totalProjects = 0, hasAny = false;
+
+            order.forEach(name => {
+                const g = groups[name];
+                if (g.projects === 0) return;
+                hasAny = true;
+                const pl = g.value - g.cost;
+                const margin = g.value > 0 ? (pl / g.value) * 100 : 0;
+                const marginClass = margin < 0 ? 'margin-danger' : margin <= 20 ? 'margin-warn' : 'margin-safe';
+                totalValue += g.value;
+                totalCost += g.cost;
+                totalProjects += g.projects;
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 cursor-pointer transition-colors';
+                tr.onclick = () => filterCompany(name);
+                tr.innerHTML = `
+                    <td class="p-3 px-6 font-black uppercase text-slate-900 tracking-widest text-[11px]">${esc(name)}</td>
+                    <td class="p-3 text-center font-black text-slate-700">${g.projects}</td>
+                    <td class="p-3 text-right font-black text-slate-800">${formatRM(g.value)}</td>
+                    <td class="p-3 text-right font-black text-[#78350f]">${formatRM(g.cost)}</td>
+                    <td class="p-3 text-right font-black ${pl >= 0 ? 'text-emerald-600' : 'text-red-500'}">${formatRM(pl)}</td>
+                    <td class="p-3 text-center">
+                        <span class="px-2 py-1 rounded-md text-[10px] font-black uppercase tracking-widest ${marginClass}">${margin.toFixed(1)}%</span>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            if (hasAny) {
+                const totalPL = totalValue - totalCost;
+                const totalMargin = totalValue > 0 ? (totalPL / totalValue) * 100 : 0;
+                const tr = document.createElement('tr');
+                tr.className = 'bg-slate-900 text-white';
+                tr.innerHTML = `
+                    <td class="p-3 px-6 font-black uppercase tracking-widest text-[11px]">Group Total</td>
+                    <td class="p-3 text-center font-black">${totalProjects}</td>
+                    <td class="p-3 text-right font-black">${formatRM(totalValue)}</td>
+                    <td class="p-3 text-right font-black text-amber-400">${formatRM(totalCost)}</td>
+                    <td class="p-3 text-right font-black ${totalPL >= 0 ? 'text-emerald-400' : 'text-red-400'}">${formatRM(totalPL)}</td>
+                    <td class="p-3 text-center font-black">${totalMargin.toFixed(1)}%</td>
+                `;
+                tbody.appendChild(tr);
+            }
+
+            section.classList.toggle('hidden', !hasAny);
+        }
+
+        function renderAtRisk() {
+            const section = document.getElementById('at-risk-section');
+
+            const atRisk = projects.filter(p => {
+                if ((p.status || '').toUpperCase() !== 'ONGOING') return false;
+                if (activeCompanyFilter !== 'All') {
+                    const group = classifyProject(p);
+                    if (group !== activeCompanyFilter) return false;
+                }
+                const metrics = calculateMetrics(p);
+                if (metrics.value === 0) return false;
+                const absorption = (metrics.totalCost / metrics.value) * 100;
+                return parseFloat(metrics.margin) < 15 || absorption > 80;
+            });
+
+            if (atRisk.length === 0) {
+                section.classList.add('hidden');
+                return;
+            }
+            section.classList.remove('hidden');
+
+            document.getElementById('at-risk-count').innerText = `${atRisk.length} project${atRisk.length !== 1 ? 's' : ''}`;
+
+            const list = document.getElementById('at-risk-list');
+            list.innerHTML = atRisk.map(p => {
+                const metrics = calculateMetrics(p);
+                const absorption = (metrics.totalCost / metrics.value) * 100;
+                const reasons = [];
+                if (parseFloat(metrics.margin) < 15) reasons.push(`margin ${metrics.margin}%`);
+                if (absorption > 80) reasons.push(`${absorption.toFixed(0)}% cost absorbed`);
+                return `
+                    <div onclick="openProjectDetails(${itakeJsArg(p.project_no)})" class="bg-white rounded-xl border border-red-100 px-4 py-2.5 flex justify-between items-center cursor-pointer hover:border-red-300 transition-colors">
+                        <div class="min-w-0 flex-1">
+                            <p class="font-black text-[12px] text-slate-900 uppercase tracking-tight truncate">${esc(p.project_no)} <span class="text-slate-400 font-bold normal-case ml-2 text-[10px]">${esc(p.client_name || p.client || '')}</span></p>
+                            <p class="text-[10px] text-red-600 font-bold mt-0.5 uppercase tracking-widest">${reasons.join(' &middot; ')}</p>
+                        </div>
+                        <i data-lucide="chevron-right" class="w-4 h-4 text-red-400 shrink-0 ml-3"></i>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function filterCompany(company) {
+            activeCompanyFilter = company;
+            const buttons = ['All'];
+            buttons.forEach(b => {
+                const el = document.getElementById('filter-' + b);
+                if (b === company) {
+                    el.className = "px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest bg-slate-900 text-white shadow-md transition-all whitespace-nowrap";
+                } else {
+                    el.className = "px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-slate-900 transition-all whitespace-nowrap";
+                }
+            });
+            renderDashboard();
+        }
+
+        function renderDashboard() {
+            let totalVal = 0, totalCst = 0, activeCount = 0;
+            const tbody = document.getElementById('project-table-body');
+            const empty = document.getElementById('empty-state');
+            tbody.innerHTML = '';
+
+            if (loadError) {
+                ['empty-state', 'company-summary', 'at-risk-section'].forEach(id => document.getElementById(id).classList.add('hidden'));
+                ['stat-projects', 'stat-value', 'stat-cost', 'stat-margin'].forEach(id => { document.getElementById(id).innerText = '—'; });
+                itakeLoadError(['project-table-body'], loadError, fetchDatabase);
+                return;
+            }
+            
+            const fYear = document.getElementById('f-year').value.toLowerCase();
+            const fNo = document.getElementById('f-no').value.toLowerCase();
+            const fClient = document.getElementById('f-client').value.toLowerCase();
+            const fValue = document.getElementById('f-value').value.toLowerCase();
+            const fStatus = document.getElementById('f-status').value;
+
+            let filteredProjects = projects.filter(p => {
+                const pNoStr = String(p.project_no || '').toUpperCase();
+
+                if (activeCompanyFilter !== 'All') {
+                    if (classifyProject(p) !== activeCompanyFilter) return false;
+                }
+
+                if (fYear && !String(p.year).toLowerCase().includes(fYear)) return false;
+                if (fNo && !pNoStr.toLowerCase().includes(fNo)) return false;
+                if (fClient && !String(p.client_name).toLowerCase().includes(fClient) && !String(p.description).toLowerCase().includes(fClient)) return false;
+                if (fValue && ![p.value, calculateMetrics(p).value].some(v => String(v).includes(fValue))) return false;
+                if (fStatus && (p.status || '').toUpperCase() !== fStatus) return false;
+                                    
+                return true;
+            });
+
+            filteredProjects.sort((a, b) => {
+                const noA = String(a.project_no || '');
+                const noB = String(b.project_no || '');
+                return noB.localeCompare(noA); 
+            });
+
+            if (filteredProjects.length === 0) {
+                empty.classList.remove('hidden');
+            } else {
+                empty.classList.add('hidden');
+                filteredProjects.forEach(p => {
+                    const metrics = calculateMetrics(p);
+                    
+                    if((p.status || '').toUpperCase() === 'ONGOING') activeCount++;
+                    totalVal += metrics.value;
+                    totalCst += metrics.totalCost;
+
+                    let statusBadge = '';
+                    const st = (p.status || '').toUpperCase();
+                    if(st === 'ONGOING') statusBadge = '<span class="badge-ongoing">ONGOING</span>';
+                    else if(st === 'PENDING') statusBadge = '<span class="badge-pending">PENDING</span>';
+                    else if(st === 'DONE') statusBadge = '<span class="badge-done">DONE</span>';
+                    else statusBadge = `<span class="text-[10px] font-bold text-slate-400">${esc(st || 'N/A')}</span>`;
+
+                    const row = document.createElement('tr');
+                    row.className = "hover:bg-slate-50 transition-colors cursor-pointer";
+                    row.onclick = () => openProjectDetails(p.project_no);
+                    row.innerHTML = `
+                        <td class="p-5 text-xs font-bold text-slate-400">${esc(p.year) || '-'}</td>
+                        <td class="p-5 text-xs font-black text-slate-900">${esc(p.project_no)}</td>
+                        <td class="p-5">
+                            <p class="text-xs font-black text-slate-800">${esc(p.client || p.client_name) || 'Unknown Client'}</p>
+                            <p class="text-[10px] text-slate-500 font-medium truncate max-w-[250px]">${esc(p.description) || '-'}</p>
+                        </td>
+                        <td class="p-5 text-right font-black text-slate-800">${formatRM(metrics.value)}</td>
+                        <td class="p-5 text-right">${costCell(metrics.value, metrics.totalCost)}</td>
+                        <td class="p-5 text-right font-black ${metrics.pl >= 0 ? 'text-slate-900' : 'text-red-500'}">${formatRM(metrics.pl)}</td>
+                        <td class="p-5 text-center">
+                            <span class="px-2 py-1 rounded-md text-[10px] font-black uppercase tracking-widest ${metrics.marginClass}">${esc(metrics.margin)}%</span>
+                        </td>
+                        <td class="p-5 text-center">${statusBadge}</td>
+                        <td class="p-5 text-center">
+                            <button class="bg-slate-100 text-slate-400 hover:bg-slate-800 hover:text-white p-2 rounded-lg transition-all">
+                                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                            </button>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            }
+
+            document.getElementById('stat-projects').innerText = activeCount;
+            const elVal = document.getElementById('stat-value'); elVal.innerText = formatRM(totalVal); elVal.title = formatRM(totalVal);
+            const elCost = document.getElementById('stat-cost'); elCost.innerText = formatRM(totalCst); elCost.title = formatRM(totalCst);
+            
+            const globalMargin = totalVal > 0 ? ((totalVal - totalCst) / totalVal) * 100 : 0;
+            document.getElementById('stat-margin').innerText = isNaN(globalMargin) ? '0%' : globalMargin.toFixed(1) + '%';
+
+            renderCompanySummary();
+            renderAtRisk();
+
+            lucide.createIcons();
+        }
+
+        function openProjectDetails(projectNo) {
+            currentActiveProjectNo = projectNo;
+            const prj = getPrimaryProjectRow(projectNo);
+            if (!prj) return;
+            const metrics = calculateMetrics(prj);
+
+            document.getElementById('mod-year').innerText = prj.year || '-';
+            document.getElementById('mod-no').innerText = prj.project_no;
+            document.getElementById('mod-client').innerText = prj.client || prj.client_name || 'Unknown Client';
+            document.getElementById('mod-desc').innerText = prj.description || 'No description provided.';
+            
+            const st = (prj.status || '').toUpperCase();
+            document.getElementById('mod-status').innerText = st || 'N/A';
+            
+            const marginEl = document.getElementById('mod-margin');
+            marginEl.innerText = metrics.margin + '%';
+            marginEl.className = `text-2xl font-black ${metrics.margin < 0 ? 'text-red-500' : (metrics.margin <= 20 ? 'text-yellow-400' : 'text-green-400')}`;
+
+            renderCostingTable(projectNo);
+            document.getElementById('project-modal').style.display = 'flex';
+        }
+
+        function renderCostingTable(projectNo) {
+            const prjCosts = costs.filter(c => c.project_no === projectNo);
+            const tbody = document.getElementById('costing-table-body');
+            tbody.innerHTML = '';
+
+            let total = 0;
+            if(prjCosts.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-slate-400 italic font-medium">No costing records found for this project.</td></tr>`;
+            } else {
+                prjCosts.forEach(c => {
+                    total += (Number(c.amount) || 0);
+                    const row = document.createElement('tr');
+                    
+                    const actionCol = `<button onclick="deleteCostWithPin(${c.id})" class="text-red-300 hover:text-red-600 transition-colors" title="Delete (Requires PIN if locked)"><i data-lucide="trash-2" class="w-4 h-4"></i></button>`;
+
+                    row.innerHTML = `
+                        <td class="p-4 text-[10px] text-slate-500">${esc(c.date)}</td>
+                        <td class="p-4 font-black uppercase tracking-widest text-[10px] text-[#78350f]">${esc(c.company) || '-'}</td>
+                        <td class="p-4 font-black uppercase tracking-widest text-[11px] text-slate-700">${esc(c.pv_number)}</td>
+                        <td class="p-4">
+                            <p class="text-sm text-slate-900 uppercase">${esc(c.supplier)}</p>
+                            <p class="text-[10px] text-slate-500 font-medium whitespace-normal">${esc(c.description)}</p>
+                        </td>
+                        <td class="p-4 text-right text-red-600 font-black">${formatRM(c.amount)}</td>
+                        <td class="p-4 text-center">${actionCol}</td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            }
+            document.getElementById('mod-total-cost').innerText = formatRM(total);
+            lucide.createIcons();
+        }
+
+        function closeModal() {
+            document.getElementById('project-modal').style.display = 'none';
+        }
+
+        function prepAddCostingFromModal() {
+            closeModal();
+            addManualStagedCost();
+            document.getElementById('add-costing-section').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        async function deleteCostWithPin(id) {
+            if (!isAuthorized) { itakeNotify("Action restricted to Administrators only."); return; }
+            if(!(await itakeConfirm("Are you sure you want to delete this costing record?", { ok: 'Delete', danger: true }))) return;
+            
+            costs = costs.filter(c => c.id !== id);
+            
+            if (currentActiveProjectNo) {
+                renderCostingTable(currentActiveProjectNo);
+                const metrics = calculateMetrics(getPrimaryProjectRow(currentActiveProjectNo));
+                const marginEl = document.getElementById('mod-margin');
+                marginEl.innerText = metrics.margin + '%';
+                marginEl.className = `text-2xl font-black ${metrics.margin < 0 ? 'text-red-500' : (metrics.margin <= 20 ? 'text-yellow-400' : 'text-green-400')}`;
+            }
+            renderDashboard();
+
+            try {
+                const { error } = await itakeSaveRow(supabaseClient.from('project_costs').delete().eq('id', id));
+                if (error) throw error;
+                fetchDatabase(); 
+            } catch (err) {
+                itakeNotify("The record was not deleted. " + itakeDbMessage(err));
+                await fetchDatabase(); 
+            }
+        }
+
+
+        // AI MULTI-COSTING SCRIPT UPDATE
+        async function handleAIProcessing(input) {
+            const files = input.files;
+            if (!files || files.length === 0) return;
+
+            const statusEl = document.getElementById('ai-status');
+            const dropZone = document.getElementById('drop-zone');
+            const statusText = document.getElementById('ai-status-text');
+            
+            dropZone.classList.add('hidden');
+            statusEl.classList.remove('hidden');
+
+            
+            for(let i = 0; i < files.length; i++) {
+                const file = files[i];
+                statusText.innerText = `Reading Document (${i+1}/${files.length})...`;
+                try {
+                    // UPDATED PROMPT: Strict Auditor Level Spatial Tracing
+                    const promptText = `
+                        Act as a professional auditor and accountant. Read this document (payment voucher, invoice, or receipt) to extract project costing data. 
+                        
+                        CRITICAL SPATIAL TRACING INSTRUCTIONS FOR HANDWRITING:
+                        1. You MUST look for handwritten project codes and arrows. Often, a printed line item without a project code will have a handwritten arrow pointing to a breakdown (e.g., an arrow from 578.79 pointing down to "RM 346 - S173").
+                        2. TRACE THE ARROW: You must visually follow the handwritten arrow back to its exact origin amount. Once you find the origin amount, scan horizontally left on THAT EXACT ROW to get the correct "description".
+                        3. DO NOT grab the description from the printed row physically closest to the handwritten text. You must rely purely on where the drawn arrow originates.
+                        4. If a single printed amount is broken down into multiple handwritten project amounts, create a SEPARATE array object for each handwritten amount and its corresponding project code. BOTH objects must use the exact same original printed description from the arrow's origin row.
+                        5. ONLY extract costings that have a specific Project Number assigned (either printed or handwritten). COMPLETELY IGNORE overheads or line items that do not belong to a project (skip if project is blank or "---").
+                        6. Project Number is always start with an alphbet and follow by three digit number. Do not read S as 5.
+                        
+                        Return ONLY a raw JSON ARRAY of objects. Each object must have exactly these keys:
+                        "pv_number" (string, the document or running number, applies to all items from this document),
+                        "supplier" (string, company name/person billing us. Usually at "Pay To :"),
+                        "description" (string, what was purchased, the specific line item description derived from tracing the arrow),
+                        "project_no" (string, the specific Project Number/Code for this line item. MUST NOT BE BLANK),
+                        "amount" (number, the specific amount for this line item, numbers only),
+                        "date" (string, the document date converted to YYYY-MM-DD format. On Payment Vouchers, look for the "Date:" field printed on the right side near the Payment Voucher No. header — it is typically in D/M/YYYY or DD/MM/YYYY Malaysian format (e.g. "15/4/2026" → "2026-04-15"). For invoices or receipts, look for any date label. Always convert to YYYY-MM-DD. If no date is found, return null).
+
+                        Output a valid JSON array [...].
+                    `;
+
+                    let parsedData;
+                    try {
+                        // Handwriting + arrow tracing is harder than a plain receipt, so give Claude more thinking room.
+                        parsedData = await itakeScanDocument(supabaseClient, file, promptText, { effort: 'medium' });
+                    } catch (scanErr) {
+                        console.error("Scan failed", scanErr);
+                        throw new Error(scanErr.message || "AI returned invalid format. Could not read line items.");
+                    }
+
+                    const dataItems = Array.isArray(parsedData) ? parsedData : [parsedData];
+
+                    dataItems.reverse().forEach(data => {
+                        // Extra safety check: Ignore if AI hallucinates a blank project_no anyway
+                        if (!data.project_no || data.project_no.trim() === '' || data.project_no === '---') return;
+
+                        const isDup = costs.some(c => c.pv_number.toUpperCase() === (data.pv_number || '').toUpperCase());
+
+                        let formattedAmount = '';
+                        if (data.amount) {
+                            let cleanAmt = parseFloat(String(data.amount).replace(/[^0-9.-]/g, ''));
+                            if (!isNaN(cleanAmt)) {
+                                formattedAmount = cleanAmt.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                            }
+                        }
+
+                        stagedCostings.unshift({
+                            company: 'SPINPRO ENGINEERING SDN. BHD.',
+                            project_no: data.project_no || '',
+                            pv_number: data.pv_number || '',
+                            supplier: data.supplier || '',
+                            amount: formattedAmount,
+                            date: (() => {
+                                const raw = (data.date || '').trim();
+                                if (!raw) return itakeKuchingDate();
+                                // YYYY-MM-DD or YYYY-M-D (already ISO, just pad)
+                                const iso = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+                                if (iso) return `${iso[1]}-${iso[2].padStart(2,'0')}-${iso[3].padStart(2,'0')}`;
+                                // D/M/YYYY or DD/MM/YYYY (Malaysian PV format)
+                                const my = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+                                if (my) return `${my[3]}-${my[2].padStart(2,'0')}-${my[1].padStart(2,'0')}`;
+                                // D-M-YYYY or DD-MM-YYYY
+                                const dmy = raw.match(/^(\d{1,2})-(\d{1,2})-(\d{4})$/);
+                                if (dmy) return `${dmy[3]}-${dmy[2].padStart(2,'0')}-${dmy[1].padStart(2,'0')}`;
+                                return itakeKuchingDate();
+                            })(),
+                            description: data.description || '',
+                            isDuplicate: isDup
+                        });
+                    });
+
+                } catch (e) {
+                    console.error("Scanner error on file", i);
+                    itakeNotify("Failed to scan " + file.name + ": " + e.message);
+                }
+            }
+
+            renderStagedCosts();
+
+            statusEl.classList.add('hidden');
+            dropZone.classList.remove('hidden');
+            input.value = ''; 
+        }
+
+        window.onload = init;
+    </script>
+<script>
+/* Delete/purge buttons: admins only, from the database admin list (config.js). */
+itakeDeleteGuard(supabaseClient);
+</script>
+</body>
+</html>
