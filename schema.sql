@@ -250,6 +250,17 @@ CREATE TABLE IF NOT EXISTS coord_tasks (
   created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- Receipt send history (receiptsender/).
+CREATE TABLE IF NOT EXISTS receipt_logs (
+  id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  issuer        TEXT,
+  receipt_no    TEXT,
+  customer_name TEXT,
+  email_address TEXT,
+  status        TEXT,
+  sent_at       TIMESTAMPTZ DEFAULT NOW()
+);
+
 -- Key/value config. Also the target of the portal keep-alive ping.
 CREATE TABLE IF NOT EXISTS settings (
   key   TEXT PRIMARY KEY,
@@ -287,6 +298,7 @@ CREATE INDEX IF NOT EXISTS idx_ct_project  ON coord_tasks(project_uuid);
 CREATE INDEX IF NOT EXISTS idx_ct_assignee ON coord_tasks(assignee_email);
 CREATE INDEX IF NOT EXISTS idx_ct_status   ON coord_tasks(status);
 CREATE INDEX IF NOT EXISTS idx_cp_status   ON coord_projects(status);
+CREATE INDEX IF NOT EXISTS idx_rl_sent     ON receipt_logs(sent_at);
 
 -- ---------- 3. Helpers -------------------------------------
 
@@ -315,6 +327,7 @@ ALTER TABLE coord_tasks             ENABLE ROW LEVEL SECURITY;
 ALTER TABLE coord_stations          ENABLE ROW LEVEL SECURITY;
 ALTER TABLE coord_project_templates ENABLE ROW LEVEL SECURITY;
 ALTER TABLE coord_task_templates    ENABLE ROW LEVEL SECURITY;
+ALTER TABLE receipt_logs            ENABLE ROW LEVEL SECURITY;
 ALTER TABLE po_logs      ENABLE ROW LEVEL SECURITY;
 ALTER TABLE cash_claims  ENABLE ROW LEVEL SECURITY;
 ALTER TABLE staff_claims ENABLE ROW LEVEL SECURITY;
@@ -417,6 +430,16 @@ DROP POLICY IF EXISTS ctt_write ON coord_task_templates;
 CREATE POLICY ctt_read  ON coord_task_templates FOR SELECT TO authenticated USING (true);
 CREATE POLICY ctt_write ON coord_task_templates FOR ALL
   USING (is_portal_admin()) WITH CHECK (is_portal_admin());
+
+-- receipt_logs is an audit trail: any signed-in user may read it and add to it
+-- as they send, and only an admin may remove an entry.
+DROP POLICY IF EXISTS rl_read   ON receipt_logs;
+DROP POLICY IF EXISTS rl_insert ON receipt_logs;
+DROP POLICY IF EXISTS rl_delete ON receipt_logs;
+CREATE POLICY rl_read   ON receipt_logs FOR SELECT TO authenticated USING (true);
+CREATE POLICY rl_insert ON receipt_logs FOR INSERT TO authenticated WITH CHECK (true);
+CREATE POLICY rl_delete ON receipt_logs FOR DELETE TO authenticated
+  USING (is_portal_admin());
 
 -- Purchase Orders: submitters see and file their own; admins see all
 -- and are the only ones who may approve or delete.

@@ -538,18 +538,17 @@ window.itakeNextNumber = async function (client, docType, fallback) {
 // passed straight through as template variables, which is what the portal's
 // EmailJS template expects.
 window.itakeSendEmail = async function (client, payload) {
-  // SPINPRO: ITAKE posts to its own Cloudflare Worker at /api/send-email, which
-  // takes a recipient list and a raw HTML body. SpinPro is static on GitHub
-  // Pages with no Worker and sends through EmailJS, which delivers to one
-  // address per call and names its variables differently, so this fans the list
-  // out and maps the fields onto the portal's existing template.
-  if (typeof emailjs === 'undefined') {
-    throw new Error('Email is not available on this page (EmailJS not loaded).');
-  }
-  // The vendored SDK keeps the public key in module state, so init() is just an
-  // assignment and is safe to repeat. Ported modules never call it themselves.
-  try { emailjs.init('aws-Hq2Z0cS35IBFX'); } catch (e) { /* already set */ }
-
+  // SPINPRO: two routes, because the portal has two kinds of mail.
+  //
+  // With an attachment, EmailJS cannot help -- it delivers template variables,
+  // not files -- so this goes to the send-email Edge Function, which holds the
+  // provider key server-side and takes the recipient list and raw HTML the way
+  // ITAKE's Worker did.
+  //
+  // Without one, it stays on EmailJS, which the portal already uses and which
+  // needs no extra service. EmailJS sends to one address per call and names
+  // its variables differently, so the list is fanned out and the fields mapped
+  // onto the existing template.
   const body = Object.assign({}, payload || {});
   delete body.from;
 
@@ -559,6 +558,37 @@ window.itakeSendEmail = async function (client, payload) {
   delete body.to;
   delete body.to_email;
   if (!to.length) throw new Error('No recipient for this email.');
+
+  const attachments = Array.isArray(body.attachments) ? body.attachments : [];
+
+  if (attachments.length) {
+    const { data } = await client.auth.getSession();
+    const token = data && data.session && data.session.access_token;
+    if (!token) throw new Error('Please sign in again, then send.');
+    const base = String(client.supabaseUrl || '').replace(/\/$/, '');
+    const res = await fetch(base + '/functions/v1/send-email', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body: JSON.stringify({
+        to: to,
+        subject: body.subject || 'Message from SpinPro Portal',
+        html: body.html || body.html_body || '',
+        attachments: attachments
+      })
+    }).catch(function () { throw new Error('No connection, so the email may not have been sent.'); });
+    const out = await res.json().catch(function () { return {}; });
+    if (!res.ok || out.error) {
+      throw new Error(out.detail || out.error || ('Email failed (HTTP ' + res.status + ')'));
+    }
+    return out;
+  }
+
+  if (typeof emailjs === 'undefined') {
+    throw new Error('Email is not available on this page (EmailJS not loaded).');
+  }
+  // The vendored SDK keeps the public key in module state, so init() is just an
+  // assignment and is safe to repeat. Ported modules never call it themselves.
+  try { emailjs.init('aws-Hq2Z0cS35IBFX'); } catch (e) { /* already set */ }
 
   // The template reads html_body with three braces, so raw HTML survives.
   const vars = Object.assign({}, body, {
@@ -570,8 +600,7 @@ window.itakeSendEmail = async function (client, payload) {
     cta_url:     body.cta_url || 'https://spinproengineering.github.io/Spinpro/',
     cta_label:   body.cta_label || 'Open SpinPro Portal'
   });
-  delete vars.subject;
-  delete vars.html;
+  delete vars.subject; delete vars.html; delete vars.attachments;
 
   const results = [];
   for (const address of to) {
